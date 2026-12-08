@@ -105,6 +105,7 @@
       openNotesDrawer,
       navigateTo,
       timer,
+      cloud,
     } = ctx;
 
     let dailyBucketFilter = "all";
@@ -114,6 +115,9 @@
     let activeProjectId = null;
     let activeScratchId = null;
     let lcSkipOffset = 0;
+    let lbSortBy = "honor_total";
+    let lbSelectedId = null;
+    let lbState = { loading: false, fetchedAt: 0, players: [], currentUserId: null, error: "" };
     let scratchSaveTimer = null;
     let projectNoteTimer = null;
 
@@ -1926,6 +1930,292 @@
       });
     }
 
+    // 7. LEADERBOARD & DETAILED BUDDY HONOR PROFILES
+    async function refreshLeaderboardData(sidebarEl, mainEl, alsoPush = false) {
+      if (!cloud || lbState.loading) return;
+      lbState.loading = true;
+      lbState.error = "";
+      renderLeaderboard(sidebarEl, mainEl, true);
+      try {
+        if (alsoPush && cloud.syncNow) {
+          await cloud.syncNow();
+        }
+        const res = await cloud.fetchLeaderboard();
+        lbState.loading = false;
+        lbState.fetchedAt = Date.now();
+        if (res?.ok) {
+          lbState.players = res.players || [];
+          lbState.currentUserId = res.currentUserId || null;
+          if (!lbSelectedId || !lbState.players.some((p) => p.user_id === lbSelectedId)) {
+            lbSelectedId = lbState.players[0]?.user_id || null;
+          }
+        } else {
+          lbState.error = res?.message || "";
+        }
+      } catch (err) {
+        lbState.loading = false;
+        lbState.error = err?.message || "Failed to load leaderboard";
+      }
+      renderLeaderboard(sidebarEl, mainEl, true);
+    }
+
+    function renderLeaderboard(sidebarEl, mainEl, skipAutoFetch = false) {
+      const s = getState();
+      const auth = cloud?.getAuth ? cloud.getAuth() : { signedIn: false };
+      const localHonor = cloud?.computeLocalHonor ? cloud.computeLocalHonor() : { honorTotal: 0 };
+
+      if (!skipAutoFetch && isDesktop && auth.signedIn && Date.now() - lbState.fetchedAt > 15000 && !lbState.loading) {
+        refreshLeaderboardData(sidebarEl, mainEl, true);
+      }
+
+      const sorters = [
+        { id: "honor_total", label: "Total Honor" },
+        { id: "honor_week", label: "Weekly Honor" },
+        { id: "study_week_sec", label: "Study Time (7d)" },
+        { id: "lc_week", label: "LeetCode (7d)" },
+        { id: "health_week_score", label: "Health Consistency" },
+      ];
+
+      const players = (lbState.players || []).slice().sort((a, b) => {
+        const av = Number(a?.[lbSortBy]) || 0;
+        const bv = Number(b?.[lbSortBy]) || 0;
+        if (bv !== av) return bv - av;
+        return (Number(b?.honor_total) || 0) - (Number(a?.honor_total) || 0);
+      });
+
+      const me = players.find((p) => p.user_id === lbState.currentUserId);
+
+      sidebarEl.innerHTML = `
+        <section class="summary-card corner-ornate">
+          <div class="stat-big">${me ? me.honor_total : localHonor.honorTotal} <span class="stat-denom">Honor</span></div>
+          <div class="stat-sub">${esc(me?.honor_rank || "Investigator")} · ${esc(s.username || "Holder")}</div>
+          ${
+            me
+              ? `<div class="stat-sub" style="margin-top:6px;">7d Honor: <strong class="mono">${me.honor_week}</strong> · Missed: <strong class="mono">${me.missed_days_7}d</strong></div>`
+              : `<div class="stat-sub" style="margin-top:6px;">Every pillar = equal points (25 each/day)</div>`
+          }
+        </section>
+
+        <div class="topics-header"><span>Sort Standings</span></div>
+        <nav class="topic-nav">
+          ${sorters
+            .map(
+              (sr) => `
+            <button class="topic-item ${lbSortBy === sr.id ? "active" : ""}" data-lb-sort="${sr.id}">
+              <div class="topic-item-top">
+                <span class="topic-item-name">${sr.label}</span>
+              </div>
+            </button>`
+            )
+            .join("")}
+        </nav>
+      `;
+
+      sidebarEl.querySelectorAll("[data-lb-sort]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          lbSortBy = btn.dataset.lbSort;
+          renderLeaderboard(sidebarEl, mainEl, true);
+        });
+      });
+
+      if (!isDesktop) {
+        mainEl.innerHTML = `
+          <div class="view-meta">
+            <h1 class="view-title">Task Force · Leaderboard</h1>
+          </div>
+          <div class="empty-state">
+            <p><strong>Cloud Leaderboard is active inside the Death Note desktop app.</strong></p>
+            <p>Launch Death Note on Windows and sign in with Google or Gmail to sync stats and view buddy profiles.</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (!auth.signedIn) {
+        mainEl.innerHTML = `
+          <div class="view-meta">
+            <h1 class="view-title">Task Force · Leaderboard</h1>
+          </div>
+          <div class="empty-state">
+            <p><strong>Sign in with Google or Gmail to join the Honor Standings.</strong></p>
+            <p>Track Study Hours, LeetCode, Health Targets, and Missed Days transparently alongside your buddies.</p>
+            <button id="lbSignInBtn" type="button" class="btn btn-primary" style="margin-top:10px;">Sign In / Connect Cloud</button>
+          </div>
+        `;
+        mainEl.querySelector("#lbSignInBtn").addEventListener("click", () => {
+          if (cloud?.openAuthModal) cloud.openAuthModal();
+        });
+        return;
+      }
+
+      const selected = players.find((p) => p.user_id === lbSelectedId) || players[0] || null;
+      const weekRows = Array.isArray(selected?.week_breakdown) ? selected.week_breakdown : [];
+      const missedDates = Array.isArray(selected?.missed_dates_7) ? selected.missed_dates_7 : [];
+      const recentActs = Array.isArray(selected?.recent_activity) ? selected.recent_activity : [];
+
+      mainEl.innerHTML = `
+        <div class="view-meta">
+          <h1 class="view-title">Task Force · Honor Standings</h1>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="view-count mono">${players.length} holder${players.length === 1 ? "" : "s"}</span>
+            <button id="lbRefreshBtn" type="button" class="btn btn-ghost" style="padding:5px 11px;font-size:12px;">
+              ${lbState.loading ? "Syncing..." : "↻ Sync & Refresh"}
+            </button>
+          </div>
+        </div>
+
+        <div class="lb-formula-bar">
+          <span><strong>Equal-Point Honor (100/day):</strong> LeetCode (25) · Study 60m (25) · Health Targets (25) · Daily Goals (25)</span>
+          <span class="mono" style="color:var(--accent-2);">All missed days shown openly</span>
+        </div>
+
+        ${
+          lbState.error
+            ? `<div class="dn-auth-err">${esc(lbState.error)} — Ensure supabase/schema.sql has been run in Supabase SQL Editor.</div>`
+            : ""
+        }
+
+        <section class="topic-section corner-ornate">
+          <div class="lb-row lb-row-head">
+            <span>#</span>
+            <span>Holder</span>
+            <span>Total Honor</span>
+            <span>7d Honor</span>
+            <span class="lb-hide-sm">Study (Day/Wk)</span>
+            <span class="lb-hide-sm">LC (Wk/Tot)</span>
+            <span class="lb-hide-sm">Health</span>
+            <span class="lb-hide-sm">Missed (7d)</span>
+          </div>
+          ${
+            players.length === 0
+              ? `<div class="empty-state" style="border:none;padding:26px;"><p>${lbState.loading ? "Loading Task Force standings..." : "Click Sync & Refresh to publish your Honor profile."}</p></div>`
+              : players
+                  .map((p, idx) => {
+                    const isMe = p.user_id === lbState.currentUserId;
+                    const isSel = selected && p.user_id === selected.user_id;
+                    return `
+                      <button type="button" class="lb-row ${isSel ? "selected" : ""}" data-lb-pick="${esc(p.user_id)}">
+                        <span class="lb-rank-badge">#${idx + 1}</span>
+                        <div>
+                          <div style="font-weight:700;font-size:13.5px;">
+                            ${esc(p.username || "Unnamed Holder")}
+                            ${isMe ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;">YOU</span>` : ""}
+                          </div>
+                          <div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(p.honor_rank || "Investigator")} · ${p.streak_days || 0}d streak</div>
+                        </div>
+                        <span class="mono" style="font-weight:700;color:var(--accent-2);">${p.honor_total || 0}</span>
+                        <span class="mono">${p.honor_week || 0}</span>
+                        <span class="mono lb-hide-sm">${fmtStudy(p.study_today_sec)} / ${fmtStudy(p.study_week_sec)}</span>
+                        <span class="mono lb-hide-sm">${p.lc_week || 0} / ${p.lc_total || 0}</span>
+                        <span class="mono lb-hide-sm">${p.health_today_met || 0}/${p.health_today_total || 4}</span>
+                        <span class="mono lb-hide-sm" style="color:${(p.missed_days_7 || 0) === 0 ? "var(--easy)" : "var(--hard)"};">
+                          ${(p.missed_days_7 || 0) === 0 ? "0 ✓" : `${p.missed_days_7}d`}
+                        </span>
+                      </button>`;
+                  })
+                  .join("")
+          }
+        </section>
+
+        ${
+          selected
+            ? `<section class="cockpit-card corner-ornate">
+                <div class="cockpit-head">
+                  <div class="cockpit-title">
+                    <span>Profile · ${esc(selected.username || "Unnamed Holder")}</span>
+                    <span class="horizon-pill">${esc(selected.honor_rank || "Investigator")}</span>
+                  </div>
+                  <span class="mono" style="font-size:11.5px;color:var(--text-muted);">
+                    ${selected.question_track === "250" ? "Core 250" : "Full 450"} · Active ${selected.active_days_7 || 0}/7d · Health ${selected.health_week_score || 0}%
+                  </span>
+                </div>
+                <div class="cockpit-body">
+                  <div class="study-totals-strip" style="border-top:none;padding-top:0;">
+                    <div class="study-mini-tile">
+                      <span class="study-mini-lbl">Study Today</span>
+                      <span class="study-mini-val">${fmtStudy(selected.study_today_sec)}</span>
+                    </div>
+                    <div class="study-mini-tile">
+                      <span class="study-mini-lbl">Study Week</span>
+                      <span class="study-mini-val">${fmtStudy(selected.study_week_sec)}</span>
+                    </div>
+                    <div class="study-mini-tile">
+                      <span class="study-mini-lbl">Study Month</span>
+                      <span class="study-mini-val">${fmtStudy(selected.study_month_sec)}</span>
+                    </div>
+                    <div class="study-mini-tile">
+                      <span class="study-mini-lbl">LC E / M / H</span>
+                      <span class="study-mini-val">${selected.lc_easy || 0}/${selected.lc_medium || 0}/${selected.lc_hard || 0}</span>
+                    </div>
+                    <div class="study-mini-tile">
+                      <span class="study-mini-lbl">Goals Done</span>
+                      <span class="study-mini-val">${selected.goals_done_total || 0}</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div class="diff-bar-head" style="margin-bottom:8px;">
+                      <span style="font-weight:600;">Last 7 Days · Honest Breakdown</span>
+                      <span class="mono" style="color:${missedDates.length === 0 ? "var(--easy)" : "var(--hard)"};">
+                        ${missedDates.length === 0 ? "0 missed days (7/7 active!)" : `Missed: ${missedDates.join(", ")}`}
+                      </span>
+                    </div>
+                    <div class="lb-week-grid">
+                      ${weekRows
+                        .map(
+                          (d) => `
+                        <div class="lb-day-box ${d.missed ? "missed" : d.honor >= 75 ? "strong" : ""}">
+                          <div class="lb-day-head">
+                            <span>${esc((d.date || "").slice(5))}</span>
+                            ${d.missed ? `<span class="lb-missed-tag">MISSED</span>` : `<span style="color:var(--accent-2);font-weight:700;">${d.honor}p</span>`}
+                          </div>
+                          <div>Study: <span class="mono">${fmtStudy(d.studySec)}</span></div>
+                          <div>LC: <span class="mono">${d.lcCount || 0}</span> · Goals: <span class="mono">${d.goalsDone || 0}</span></div>
+                          <div>Health: <span class="mono">${d.healthMet || 0}/${d.healthTotal || 4}</span></div>
+                        </div>`
+                        )
+                        .join("")}
+                    </div>
+                  </div>
+
+                  ${
+                    recentActs.length > 0
+                      ? `<div>
+                          <div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">Recent Logged Proof</div>
+                          <div class="problem-list" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+                            ${recentActs
+                              .slice(0, 6)
+                              .map(
+                                (ev) => `
+                              <div class="dash-recent-row">
+                                <span class="elim-tag">${esc(ev.date)}</span>
+                                <span class="dash-recent-name">${esc(ev.label)}</span>
+                                <span class="bucket-tag">${esc(ev.type)}</span>
+                              </div>`
+                              )
+                              .join("")}
+                          </div>
+                        </div>`
+                      : ""
+                  }
+                </div>
+              </section>`
+            : ""
+        }
+      `;
+
+      const refreshBtn = mainEl.querySelector("#lbRefreshBtn");
+      if (refreshBtn) {
+        refreshBtn.addEventListener("click", () => refreshLeaderboardData(sidebarEl, mainEl, true));
+      }
+      mainEl.querySelectorAll("[data-lb-pick]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          lbSelectedId = btn.dataset.lbPick;
+          renderLeaderboard(sidebarEl, mainEl, true);
+        });
+      });
+    }
+
     function render(section, sidebarEl, mainEl) {
       if (section === "today") renderToday(sidebarEl, mainEl);
       else if (section === "dashboard") renderDashboardView(sidebarEl, mainEl);
@@ -1934,6 +2224,7 @@
       else if (section === "health") renderHealth(sidebarEl, mainEl);
       else if (section === "projects") renderProjects(sidebarEl, mainEl);
       else if (section === "scratchpad") renderScratchpad(sidebarEl, mainEl);
+      else if (section === "leaderboard") renderLeaderboard(sidebarEl, mainEl);
     }
 
     return { render, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet };

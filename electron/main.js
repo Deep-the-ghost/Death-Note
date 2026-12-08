@@ -2,9 +2,12 @@ const path = require("path");
 const { app, BrowserWindow, ipcMain, Menu, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const { TrackerDatabase } = require("./db");
+const { CloudManager } = require("./cloud");
 
 let mainWindow = null;
 let db = null;
+let cloud = null;
+let isFlushingBeforeQuit = false;
 
 const gotTheLock = app.requestSingleInstanceLock();
 if (!gotTheLock) {
@@ -114,43 +117,67 @@ function createWindow() {
   mainWindow.loadFile(path.join(appDir, "index.html"));
 }
 
+function withSync(result) {
+  if (cloud) cloud.scheduleSync();
+  return result;
+}
+
 function registerIpc() {
   ipcMain.handle("db:getState", () => db.getState());
-  ipcMain.handle("db:updateProblem", (_evt, id, patch) => db.updateProblem(id, patch));
+  ipcMain.handle("db:updateProblem", (_evt, id, patch) => withSync(db.updateProblem(id, patch)));
   ipcMain.handle("db:setCollapsedTopics", (_evt, collapsedTopics) =>
-    db.setCollapsedTopics(collapsedTopics)
+    withSync(db.setCollapsedTopics(collapsedTopics))
   );
   ipcMain.handle("db:setUsername", (_evt, username) => {
     db.setUiPref("username", String(username || "").trim());
-    return db.getState();
+    return withSync(db.getState());
   });
   ipcMain.handle("db:setTheme", (_evt, theme) => {
     db.setUiPref("theme", String(theme || "deathnote").trim());
-    return db.getState();
+    return withSync(db.getState());
   });
   ipcMain.handle("db:setQuestionTrack", (_evt, track) => {
     db.setUiPref("questionTrack", track === "250" ? "250" : "450");
-    return db.getState();
+    return withSync(db.getState());
   });
   ipcMain.handle("db:setDailyLcQuota", (_evt, quota) => {
     db.setUiPref("dailyLcQuota", Math.max(1, Math.min(10, Number(quota) || 2)));
-    return db.getState();
+    return withSync(db.getState());
   });
-  ipcMain.handle("db:upsertDailyTask", (_evt, task) => db.upsertDailyTask(task));
-  ipcMain.handle("db:deleteDailyTask", (_evt, id) => db.deleteDailyTask(id));
-  ipcMain.handle("db:upsertProject", (_evt, proj) => db.upsertProject(proj));
-  ipcMain.handle("db:deleteProject", (_evt, id) => db.deleteProject(id));
-  ipcMain.handle("db:upsertProjectTask", (_evt, task) => db.upsertProjectTask(task));
-  ipcMain.handle("db:deleteProjectTask", (_evt, id) => db.deleteProjectTask(id));
-  ipcMain.handle("db:setHealthConfig", (_evt, cfg) => db.setHealthConfig(cfg));
-  ipcMain.handle("db:upsertHealthLog", (_evt, logDate, entry) => db.upsertHealthLog(logDate, entry));
-  ipcMain.handle("db:upsertLongTermGoal", (_evt, goal) => db.upsertLongTermGoal(goal));
-  ipcMain.handle("db:deleteLongTermGoal", (_evt, id) => db.deleteLongTermGoal(id));
-  ipcMain.handle("db:addStudySession", (_evt, session) => db.addStudySession(session));
-  ipcMain.handle("db:upsertScratchPage", (_evt, page) => db.upsertScratchPage(page));
-  ipcMain.handle("db:deleteScratchPage", (_evt, id) => db.deleteScratchPage(id));
-  ipcMain.handle("db:replaceState", (_evt, state, reason) => db.replaceState(state, reason));
-  ipcMain.handle("db:resetState", () => db.resetToBaseline());
+  ipcMain.handle("db:upsertDailyTask", (_evt, task) => withSync(db.upsertDailyTask(task)));
+  ipcMain.handle("db:deleteDailyTask", (_evt, id) => withSync(db.deleteDailyTask(id)));
+  ipcMain.handle("db:upsertProject", (_evt, proj) => withSync(db.upsertProject(proj)));
+  ipcMain.handle("db:deleteProject", (_evt, id) => withSync(db.deleteProject(id)));
+  ipcMain.handle("db:upsertProjectTask", (_evt, task) => withSync(db.upsertProjectTask(task)));
+  ipcMain.handle("db:deleteProjectTask", (_evt, id) => withSync(db.deleteProjectTask(id)));
+  ipcMain.handle("db:setHealthConfig", (_evt, cfg) => withSync(db.setHealthConfig(cfg)));
+  ipcMain.handle("db:upsertHealthLog", (_evt, logDate, entry) => withSync(db.upsertHealthLog(logDate, entry)));
+  ipcMain.handle("db:upsertLongTermGoal", (_evt, goal) => withSync(db.upsertLongTermGoal(goal)));
+  ipcMain.handle("db:deleteLongTermGoal", (_evt, id) => withSync(db.deleteLongTermGoal(id)));
+  ipcMain.handle("db:addStudySession", (_evt, session) => withSync(db.addStudySession(session)));
+  ipcMain.handle("db:upsertScratchPage", (_evt, page) => withSync(db.upsertScratchPage(page)));
+  ipcMain.handle("db:deleteScratchPage", (_evt, id) => withSync(db.deleteScratchPage(id)));
+  ipcMain.handle("db:replaceState", (_evt, state, reason) => withSync(db.replaceState(state, reason)));
+  ipcMain.handle("db:resetState", () => withSync(db.resetToBaseline()));
+
+  // Cloud Auth, Sync & Leaderboard IPC
+  ipcMain.handle("cloud:getAuth", () => cloud.getAuthStatus());
+  ipcMain.handle("cloud:signInGoogle", () =>
+    cloud.signInWithGoogle(
+      (url) => shell.openExternal(url),
+      () => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          if (mainWindow.isMinimized()) mainWindow.restore();
+          mainWindow.focus();
+        }
+      }
+    )
+  );
+  ipcMain.handle("cloud:signInEmail", (_evt, email, password) => cloud.signInWithEmail(email, password));
+  ipcMain.handle("cloud:signUpEmail", (_evt, email, password) => cloud.signUpWithEmail(email, password));
+  ipcMain.handle("cloud:signOut", () => cloud.signOut());
+  ipcMain.handle("cloud:syncNow", () => cloud.pushNow());
+  ipcMain.handle("cloud:fetchLeaderboard", () => cloud.fetchLeaderboard());
   ipcMain.handle("db:getInfo", () => db.getInfo());
   ipcMain.handle("db:backupNow", () => {
     const res = db.createBackup("manual");
@@ -243,6 +270,11 @@ app.whenReady().then(async () => {
     resourcesDir: process.resourcesPath,
   });
   await db.init();
+  cloud = new CloudManager({
+    userDataDir: app.getPath("userData"),
+    appDir,
+    db,
+  });
   registerIpc();
   setupAutoUpdater();
   createWindow();
@@ -254,7 +286,22 @@ app.whenReady().then(async () => {
   });
 });
 
-app.on("before-quit", () => {
+app.on("before-quit", async (e) => {
+  if (cloud && cloud.syncTimer && !isFlushingBeforeQuit) {
+    e.preventDefault();
+    isFlushingBeforeQuit = true;
+    clearTimeout(cloud.syncTimer);
+    cloud.syncTimer = null;
+    try {
+      await Promise.race([
+        cloud.pushNow(),
+        new Promise((r) => setTimeout(r, 2500)),
+      ]);
+    } catch {}
+    if (db) db.close();
+    app.quit();
+    return;
+  }
   if (db) {
     db.close();
   }

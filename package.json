@@ -12,6 +12,7 @@
   "author": "LC 450 User",
   "license": "MIT",
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "electron-updater": "^6.8.11",
     "sql.js": "^1.12.0"
   },

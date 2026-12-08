@@ -100,6 +100,7 @@
 
   let state = loadLocalState();
   let backendConnected = false;
+  let cloudAuth = { signedIn: false, user: null, skippedOffline: false };
   let activeSection = "today";
   let activeTopicId = "all";
   let statusFilter = "all";
@@ -143,13 +144,20 @@
   async function hydrateFromBackend() {
     if (IS_DESKTOP) {
       try {
-        const dbState = await window.lcDesktop.getState();
+        const [dbState, auth] = await Promise.all([
+          window.lcDesktop.getState(),
+          window.lcDesktop.cloudGetAuth ? window.lcDesktop.cloudGetAuth() : Promise.resolve({ signedIn: false, user: null }),
+        ]);
         state = normalizeState(dbState, state.username);
         if (state.theme) applyTheme(state.theme, false, false);
+        cloudAuth = { signedIn: Boolean(auth?.signedIn), user: auth?.user || null, skippedOffline: false };
         saveLocalMirror();
-        setSyncIndicator(true, "SQLite Synced");
+        setSyncIndicator(true, cloudAuth.signedIn ? "SQLite + Cloud" : "SQLite Vault");
         renderAll();
         if (activeDrawerId) syncDrawerButtons();
+        if (cloudAuth.signedIn && window.lcDesktop.cloudSyncNow) {
+          window.lcDesktop.cloudSyncNow().catch(() => {});
+        }
       } catch {
         setSyncIndicator(false, "SQLite Error");
       }
@@ -193,6 +201,15 @@
   // DOM refs
   const els = {
     introOverlay: document.getElementById("introOverlay"),
+    introAuthBox: document.getElementById("introAuthBox"),
+    googleLoginBtn: document.getElementById("googleLoginBtn"),
+    emailAuthForm: document.getElementById("emailAuthForm"),
+    authEmailInput: document.getElementById("authEmailInput"),
+    authPassInput: document.getElementById("authPassInput"),
+    emailLoginBtn: document.getElementById("emailLoginBtn"),
+    emailSignupBtn: document.getElementById("emailSignupBtn"),
+    authErrorMsg: document.getElementById("authErrorMsg"),
+    continueOfflineBtn: document.getElementById("continueOfflineBtn"),
     introOwnerStatic: document.getElementById("introOwnerStatic"),
     introOwnerName: document.getElementById("introOwnerName"),
     introOwnerForm: document.getElementById("introOwnerForm"),
@@ -208,6 +225,7 @@
     secBadgeHealth: document.getElementById("secBadgeHealth"),
     secBadgeProjects: document.getElementById("secBadgeProjects"),
     secBadgeScratch: document.getElementById("secBadgeScratch"),
+    secBadgeLeaderboard: document.getElementById("secBadgeLeaderboard"),
     sidebarLeetcodeContext: document.getElementById("sidebarLeetcodeContext"),
     sidebarSectionContext: document.getElementById("sidebarSectionContext"),
     leetcodeWorkspace: document.getElementById("leetcodeWorkspace"),
@@ -277,6 +295,10 @@
     dbBackupCountVal: document.getElementById("dbBackupCountVal"),
     dbLastBackupVal: document.getElementById("dbLastBackupVal"),
     dbUpdateStatusVal: document.getElementById("dbUpdateStatusVal"),
+    dbCloudEmailVal: document.getElementById("dbCloudEmailVal"),
+    syncCloudNowBtn: document.getElementById("syncCloudNowBtn"),
+    cloudSignInOpenBtn: document.getElementById("cloudSignInOpenBtn"),
+    cloudSignOutBtn: document.getElementById("cloudSignOutBtn"),
     backupNowBtn: document.getElementById("backupNowBtn"),
     checkUpdatesBtn: document.getElementById("checkUpdatesBtn"),
     openBackupsFolderBtn: document.getElementById("openBackupsFolderBtn"),
@@ -363,10 +385,21 @@
     }, 420);
   }
 
+  function showAuthSplash() {
+    clearTimeout(introDismissTimer);
+    els.introOverlay.classList.remove("is-hidden", "is-closing");
+    els.introOverlay.setAttribute("aria-hidden", "false");
+    els.introOwnerStatic.hidden = true;
+    els.introOwnerForm.hidden = true;
+    if (els.introAuthBox) els.introAuthBox.hidden = false;
+    if (els.authErrorMsg) els.authErrorMsg.hidden = true;
+  }
+
   function showOwnerClaimSplash(prefill = "") {
     clearTimeout(introDismissTimer);
     els.introOverlay.classList.remove("is-hidden", "is-closing");
     els.introOverlay.setAttribute("aria-hidden", "false");
+    if (els.introAuthBox) els.introAuthBox.hidden = true;
     els.introOwnerStatic.hidden = true;
     els.introOwnerForm.hidden = false;
     els.introOwnerInput.value = prefill;
@@ -374,12 +407,18 @@
   }
 
   function runStartupIntro() {
+    if (IS_DESKTOP && !cloudAuth.signedIn && !cloudAuth.skippedOffline && els.introAuthBox) {
+      showAuthSplash();
+      return;
+    }
+
     const owner = (state.username || "").trim();
     if (!owner) {
       showOwnerClaimSplash("");
       return;
     }
 
+    if (els.introAuthBox) els.introAuthBox.hidden = true;
     els.introOwnerForm.hidden = true;
     els.introOwnerStatic.hidden = false;
     els.introOwnerName.textContent = owner;
@@ -391,13 +430,47 @@
     document.addEventListener(
       "keydown",
       function onIntroKey() {
-        if (!els.introOverlay.classList.contains("is-hidden") && els.introOwnerForm.hidden) {
+        if (!els.introOverlay.classList.contains("is-hidden") && els.introOwnerForm.hidden && (!els.introAuthBox || els.introAuthBox.hidden)) {
           dismiss();
         }
       },
       { once: true }
     );
-    introDismissTimer = setTimeout(dismiss, 1600);
+    introDismissTimer = setTimeout(dismiss, 1500);
+  }
+
+  async function handleCloudAuthResult(res) {
+    if (!res?.ok) {
+      if (els.authErrorMsg) {
+        els.authErrorMsg.textContent = res?.message || "Authentication failed";
+        els.authErrorMsg.hidden = false;
+      }
+      return;
+    }
+    if (res.needsEmailConfirm) {
+      if (els.authErrorMsg) {
+        els.authErrorMsg.textContent = res.message;
+        els.authErrorMsg.hidden = false;
+      }
+      showToast(res.message);
+      return;
+    }
+    cloudAuth = { signedIn: true, user: res.user || null, skippedOffline: false };
+    if (res.state) {
+      state = normalizeState(res.state, state.username);
+      if (state.theme) applyTheme(state.theme, false, false);
+      saveLocalMirror();
+    }
+    setSyncIndicator(true, "SQLite + Cloud");
+    renderAll();
+
+    if (res.needsUsername || !String(state.username || "").trim()) {
+      showOwnerClaimSplash("");
+      showToast("Signed in — claim your Holder name!");
+    } else {
+      closeIntroSplash();
+      showToast(res.restoredFromCloud ? `Cloud synced · Welcome back, ${state.username}` : `Signed in as ${state.username}`);
+    }
   }
 
   async function saveUsername(name) {
@@ -527,6 +600,49 @@
     els.secBadgeHealth.textContent = `${hMet}/${hTotal}`;
     els.secBadgeProjects.textContent = String(projCount);
     els.secBadgeScratch.textContent = String(scratchCount);
+    if (els.secBadgeLeaderboard) {
+      els.secBadgeLeaderboard.textContent = `${computeLocalHonorSummary(state).honorTotal} pts`;
+    }
+  }
+
+  function computeLocalHonorSummary(s) {
+    const isDt = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+    const quota = Math.max(1, Math.min(5, Number(s?.dailyLcQuota) || 2));
+    const cfg = s?.healthConfig || { mealsTarget: 2, waterTargetL: 3, sleepTargetH: 7.5, exerciseEnabled: true };
+    const hTotal = cfg.exerciseEnabled ? 4 : 3;
+    const days = {};
+    const ensure = (d) => (days[d] = days[d] || { lc: 0, studySec: 0, hMet: 0, goals: 0 });
+    let pre = 0;
+    for (const dt of Object.values(s?.solved || {})) {
+      if (isDt(dt)) ensure(dt).lc++;
+      else if (dt) pre++;
+    }
+    for (const ss of s?.studySessions || []) {
+      if (isDt(ss?.date)) ensure(ss.date).studySec += Number(ss.seconds) || 0;
+    }
+    for (const [dt, e] of Object.entries(s?.healthLogs || {})) {
+      if (!isDt(dt) || !e) continue;
+      let met = 0;
+      if ((e.meals || 0) >= (cfg.mealsTarget || 2)) met++;
+      if ((e.waterL || 0) >= (cfg.waterTargetL || 3)) met++;
+      if ((e.sleepH || 0) >= (cfg.sleepTargetH || 7.5)) met++;
+      if (cfg.exerciseEnabled && e.exerciseDone) met++;
+      ensure(dt).hMet = Math.max(ensure(dt).hMet, met);
+    }
+    for (const t of s?.dailyTasks || []) if (t?.done && isDt(t.doneDate)) ensure(t.doneDate).goals++;
+    for (const g of s?.longTermGoals || []) if (g?.done && isDt(g.doneDate)) ensure(g.doneDate).goals++;
+    for (const p of s?.projectTasks || []) if (p?.done && isDt(p.doneDate)) ensure(p.doneDate).goals++;
+
+    let honorTotal = pre * 12;
+    for (const d of Object.values(days)) {
+      honorTotal += Math.round(
+        Math.min(1, d.lc / quota) * 25 +
+        Math.min(1, d.studySec / 3600) * 25 +
+        Math.min(1, d.hMet / Math.max(1, hTotal)) * 25 +
+        (d.goals >= 1 ? 25 : 0)
+      );
+    }
+    return { honorTotal };
   }
 
   // Persistent Lightweight Focus Timer (only runs an interval while active)
@@ -722,6 +838,21 @@
     toggleSolved,
     openNotesDrawer,
     timer: timerController,
+    cloud: {
+      getAuth: () => cloudAuth,
+      openAuthModal: () => showAuthSplash(),
+      syncNow: async () => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudSyncNow) return { ok: false };
+        return window.lcDesktop.cloudSyncNow();
+      },
+      fetchLeaderboard: async () => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudFetchLeaderboard) {
+          return { ok: false, signedIn: false, players: [] };
+        }
+        return window.lcDesktop.cloudFetchLeaderboard();
+      },
+      computeLocalHonor: () => computeLocalHonorSummary(state),
+    },
     navigateTo: (section, opts = {}) => {
       activeSection = section;
       if (opts.topicId) activeTopicId = opts.topicId;
@@ -1230,6 +1361,14 @@
         const ver = await window.lcDesktop.getAppVersion();
         els.dbUpdateStatusVal.textContent = `v${ver} · github.com/Deep-the-ghost/Death-Note`;
       }
+      if (els.dbCloudEmailVal) {
+        els.dbCloudEmailVal.textContent = cloudAuth.signedIn
+          ? `${cloudAuth.user?.email || "Signed in"} (Synced)`
+          : "Offline (local vault only)";
+      }
+      if (els.syncCloudNowBtn) els.syncCloudNowBtn.hidden = !cloudAuth.signedIn;
+      if (els.cloudSignOutBtn) els.cloudSignOutBtn.hidden = !cloudAuth.signedIn;
+      if (els.cloudSignInOpenBtn) els.cloudSignInOpenBtn.hidden = cloudAuth.signedIn;
       els.dbModalBackdrop.classList.add("open");
       els.dbModalBackdrop.setAttribute("aria-hidden", "false");
     } catch {
@@ -1259,9 +1398,78 @@
     const val = els.introOwnerInput.value.trim();
     if (!val) return;
     await saveUsername(val);
+    if (IS_DESKTOP && cloudAuth.signedIn && window.lcDesktop?.cloudSyncNow) {
+      window.lcDesktop.cloudSyncNow().catch(() => {});
+    }
     closeIntroSplash();
     showToast(`Welcome, ${val}`);
   });
+
+  if (els.googleLoginBtn) {
+    els.googleLoginBtn.addEventListener("click", async () => {
+      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignInGoogle) return;
+      els.googleLoginBtn.disabled = true;
+      els.googleLoginBtn.querySelector("span").textContent = "Complete login in browser...";
+      if (els.authErrorMsg) els.authErrorMsg.hidden = true;
+      try {
+        const res = await window.lcDesktop.cloudSignInGoogle();
+        await handleCloudAuthResult(res);
+      } finally {
+        els.googleLoginBtn.disabled = false;
+        els.googleLoginBtn.querySelector("span").textContent = "Continue with Google";
+      }
+    });
+  }
+
+  if (els.emailAuthForm) {
+    els.emailAuthForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignInEmail) return;
+      const email = els.authEmailInput.value.trim();
+      const pass = els.authPassInput.value;
+      if (!email || pass.length < 6) return;
+      els.emailLoginBtn.disabled = true;
+      try {
+        const res = await window.lcDesktop.cloudSignInEmail(email, pass);
+        await handleCloudAuthResult(res);
+      } finally {
+        els.emailLoginBtn.disabled = false;
+      }
+    });
+  }
+
+  if (els.emailSignupBtn) {
+    els.emailSignupBtn.addEventListener("click", async () => {
+      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignUpEmail) return;
+      const email = els.authEmailInput.value.trim();
+      const pass = els.authPassInput.value;
+      if (!email || pass.length < 6) {
+        if (els.authErrorMsg) {
+          els.authErrorMsg.textContent = "Enter email and password (at least 6 characters).";
+          els.authErrorMsg.hidden = false;
+        }
+        return;
+      }
+      els.emailSignupBtn.disabled = true;
+      try {
+        const res = await window.lcDesktop.cloudSignUpEmail(email, pass);
+        await handleCloudAuthResult(res);
+      } finally {
+        els.emailSignupBtn.disabled = false;
+      }
+    });
+  }
+
+  if (els.continueOfflineBtn) {
+    els.continueOfflineBtn.addEventListener("click", () => {
+      cloudAuth.skippedOffline = true;
+      if (!String(state.username || "").trim()) {
+        showOwnerClaimSplash("");
+      } else {
+        closeIntroSplash();
+      }
+    });
+  }
 
   els.ownerSubBtn.addEventListener("click", () => {
     showOwnerClaimSplash(state.username || "");
@@ -1483,6 +1691,40 @@
   els.openBackupsFolderBtn.addEventListener("click", () => {
     if (IS_DESKTOP) window.lcDesktop.openBackupsFolder();
   });
+
+  if (els.syncCloudNowBtn) {
+    els.syncCloudNowBtn.addEventListener("click", async () => {
+      if (!IS_DESKTOP || !window.lcDesktop?.cloudSyncNow) return;
+      els.syncCloudNowBtn.disabled = true;
+      els.syncCloudNowBtn.textContent = "Syncing...";
+      try {
+        const res = await window.lcDesktop.cloudSyncNow();
+        showToast(res?.ok ? "Synced vault & Honor profile to cloud!" : res?.message || "Cloud sync failed");
+      } finally {
+        els.syncCloudNowBtn.disabled = false;
+        els.syncCloudNowBtn.textContent = "Sync Cloud";
+      }
+    });
+  }
+
+  if (els.cloudSignInOpenBtn) {
+    els.cloudSignInOpenBtn.addEventListener("click", () => {
+      closeDbModal();
+      showAuthSplash();
+    });
+  }
+
+  if (els.cloudSignOutBtn) {
+    els.cloudSignOutBtn.addEventListener("click", async () => {
+      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignOut) return;
+      await window.lcDesktop.cloudSignOut();
+      cloudAuth = { signedIn: false, user: null, skippedOffline: false };
+      setSyncIndicator(true, "SQLite Vault");
+      closeDbModal();
+      showAuthSplash();
+      showToast("Signed out of cloud account");
+    });
+  }
 
   if (els.checkUpdatesBtn) {
     els.checkUpdatesBtn.addEventListener("click", async () => {
