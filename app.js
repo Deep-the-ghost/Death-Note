@@ -325,35 +325,41 @@
     toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
   }
 
-  // Curated Theme Vault (7 themes)
+  // Curated Theme Vault (Dark & Light themes)
   const THEMES = [
-    { id: "deathnote", label: "Death Note", colors: ["#09090d", "#b91c1c", "#dcc7a1"] },
-    { id: "shinigami", label: "Shinigami Crimson", colors: ["#12080d", "#e11d48", "#fda4af"] },
-    { id: "forest", label: "Emerald Terminal", colors: ["#0d1713", "#10b981", "#5eead4"] },
-    { id: "amber", label: "Warm Carbon", colors: ["#181411", "#f59e0b", "#fcd34d"] },
-    { id: "midnight", label: "L's Midnight", colors: ["#0b1220", "#0ea5e9", "#7dd3fc"] },
-    { id: "kiragold", label: "Kira Gold", colors: ["#110f0b", "#ca9a2e", "#f0d27a"] },
-    { id: "abyss", label: "Abyssal Violet", colors: ["#110d1b", "#9333ea", "#d8b4fe"] },
+    { id: "parchment", label: "Death Note Paper", mode: "light", colors: ["#f4efe4", "#b91c1c", "#1c1917"] },
+    { id: "daylight", label: "L's Daylight", mode: "light", colors: ["#f3f6fa", "#0284c7", "#0f172a"] },
+    { id: "ivory", label: "Clean Minimal", mode: "light", colors: ["#ffffff", "#18181b", "#4b5563"] },
+    { id: "deathnote", label: "Death Note", mode: "dark", colors: ["#09090d", "#b91c1c", "#dcc7a1"] },
+    { id: "shinigami", label: "Shinigami Crimson", mode: "dark", colors: ["#12080d", "#e11d48", "#fda4af"] },
+    { id: "forest", label: "Emerald Terminal", mode: "dark", colors: ["#0d1713", "#10b981", "#5eead4"] },
+    { id: "amber", label: "Warm Carbon", mode: "dark", colors: ["#181411", "#f59e0b", "#fcd34d"] },
+    { id: "midnight", label: "L's Midnight", mode: "dark", colors: ["#0b1220", "#0ea5e9", "#7dd3fc"] },
+    { id: "kiragold", label: "Kira Gold", mode: "dark", colors: ["#110f0b", "#ca9a2e", "#f0d27a"] },
+    { id: "abyss", label: "Abyssal Violet", mode: "dark", colors: ["#110d1b", "#9333ea", "#d8b4fe"] },
   ];
 
   function renderThemePopover(activeId) {
     if (!els.themePopover) return;
-    els.themePopover.innerHTML = `
-      <div class="theme-popover-head">Notebook Theme Vault</div>
-      ${THEMES.map(
-        (t) => `
-        <button type="button" class="theme-option ${t.id === activeId ? "active" : ""}" data-pick-theme="${t.id}" role="menuitem">
-          <span class="theme-option-left">
-            <span class="theme-swatches">
-              <span style="background:${t.colors[0]}"></span>
-              <span style="background:${t.colors[1]}"></span>
-              <span style="background:${t.colors[2]}"></span>
-            </span>
-            <span>${t.label}</span>
+    const renderItem = (t) => `
+      <button type="button" class="theme-option ${t.id === activeId ? "active" : ""}" data-pick-theme="${t.id}" role="menuitem">
+        <span class="theme-option-left">
+          <span class="theme-swatches">
+            <span style="background:${t.colors[0]}"></span>
+            <span style="background:${t.colors[1]}"></span>
+            <span style="background:${t.colors[2]}"></span>
           </span>
-          <span style="font-size:11px;color:var(--accent-2);">${t.id === activeId ? "✓" : ""}</span>
-        </button>`
-      ).join("")}
+          <span>${t.label}</span>
+        </span>
+        <span style="font-size:11px;color:var(--accent-2);">${t.id === activeId ? "✓" : ""}</span>
+      </button>`;
+    const lightList = THEMES.filter((t) => t.mode === "light").map(renderItem).join("");
+    const darkList = THEMES.filter((t) => t.mode === "dark").map(renderItem).join("");
+    els.themePopover.innerHTML = `
+      <div class="theme-popover-head">Light Themes</div>
+      ${lightList}
+      <div class="theme-popover-head" style="margin-top:4px;">Dark Themes</div>
+      ${darkList}
     `;
   }
 
