@@ -120,6 +120,8 @@
     let lbState = { loading: false, fetchedAt: 0, players: [], currentUserId: null, error: "" };
     let scratchSaveTimer = null;
     let projectNoteTimer = null;
+    let flushPendingScratch = null;
+    let flushPendingProjectNotes = null;
 
     function sync(methodName, ...args) {
       if (typeof refreshHeaderStats === "function") refreshHeaderStats();
@@ -568,7 +570,8 @@
       mainEl.querySelectorAll("[data-lc-quota]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const q = Number(btn.dataset.lcQuota);
-          s.dailyLcQuota = q;
+          const cur = getState();
+          cur.dailyLcQuota = q;
           lcSkipOffset = 0;
           saveLocalMirror();
           renderToday(sidebarEl, mainEl);
@@ -596,6 +599,7 @@
         const input = mainEl.querySelector("#todayQuickGoalInput");
         const title = input.value.trim();
         if (!title) return;
+        const cur = getState();
         const task = {
           id: uid("dt"),
           title,
@@ -606,7 +610,7 @@
           doneDate: "",
           createdAt: new Date().toISOString(),
         };
-        s.dailyTasks.unshift(task);
+        cur.dailyTasks.unshift(task);
         saveLocalMirror();
         renderBadges();
         renderToday(sidebarEl, mainEl);
@@ -615,7 +619,8 @@
       });
       mainEl.querySelectorAll("[data-tdaily-toggle]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const t = s.dailyTasks.find((x) => x.id === btn.dataset.tdailyToggle);
+          const cur = getState();
+          const t = cur.dailyTasks.find((x) => x.id === btn.dataset.tdailyToggle);
           if (!t) return;
           t.done = !t.done;
           t.doneDate = t.done ? todayStr() : "";
@@ -630,26 +635,30 @@
       // Today's Quick Health
       mainEl.querySelectorAll("[data-th-meal]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          await patchHealth(today, { meals: (s.healthLogs[today]?.meals || 0) + Number(btn.dataset.thMeal) });
+          const curMeals = getState().healthLogs?.[today]?.meals || 0;
+          await patchHealth(today, { meals: curMeals + Number(btn.dataset.thMeal) });
           renderToday(sidebarEl, mainEl);
         });
       });
       mainEl.querySelectorAll("[data-th-water]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          await patchHealth(today, { waterL: (s.healthLogs[today]?.waterL || 0) + Number(btn.dataset.thWater) });
+          const curWater = getState().healthLogs?.[today]?.waterL || 0;
+          await patchHealth(today, { waterL: curWater + Number(btn.dataset.thWater) });
           renderToday(sidebarEl, mainEl);
         });
       });
       mainEl.querySelectorAll("[data-th-sleep]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          await patchHealth(today, { sleepH: (s.healthLogs[today]?.sleepH || 0) + Number(btn.dataset.thSleep) });
+          const curSleep = getState().healthLogs?.[today]?.sleepH || 0;
+          await patchHealth(today, { sleepH: curSleep + Number(btn.dataset.thSleep) });
           renderToday(sidebarEl, mainEl);
         });
       });
       const exBtn = mainEl.querySelector("#todayExToggleBtn");
       if (exBtn) {
         exBtn.addEventListener("click", async () => {
-          await patchHealth(today, { exerciseDone: !(s.healthLogs[today]?.exerciseDone) });
+          const curEx = Boolean(getState().healthLogs?.[today]?.exerciseDone);
+          await patchHealth(today, { exerciseDone: !curEx });
           renderToday(sidebarEl, mainEl);
         });
       }
@@ -1087,6 +1096,7 @@
         e.preventDefault();
         const title = mainEl.querySelector("#dailyTitleInput").value.trim();
         if (!title) return;
+        const cur = getState();
         const task = {
           id: uid("dt"),
           title,
@@ -1097,7 +1107,7 @@
           doneDate: "",
           createdAt: new Date().toISOString(),
         };
-        s.dailyTasks.unshift(task);
+        cur.dailyTasks.unshift(task);
         saveLocalMirror();
         renderBadges();
         renderDaily(sidebarEl, mainEl);
@@ -1114,7 +1124,8 @@
 
       mainEl.querySelectorAll("[data-daily-toggle]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const t = s.dailyTasks.find((x) => x.id === btn.dataset.dailyToggle);
+          const cur = getState();
+          const t = cur.dailyTasks.find((x) => x.id === btn.dataset.dailyToggle);
           if (!t) return;
           t.done = !t.done;
           t.doneDate = t.done ? todayStr() : "";
@@ -1129,7 +1140,8 @@
       mainEl.querySelectorAll("[data-daily-del]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.dailyDel;
-          s.dailyTasks = s.dailyTasks.filter((x) => x.id !== id);
+          const cur = getState();
+          cur.dailyTasks = cur.dailyTasks.filter((x) => x.id !== id);
           saveLocalMirror();
           renderBadges();
           renderDaily(sidebarEl, mainEl);
@@ -1293,6 +1305,7 @@
         e.preventDefault();
         const title = mainEl.querySelector("#ltTitleInput").value.trim();
         if (!title) return;
+        const cur = getState();
         const target = Math.max(1, parseInt(mainEl.querySelector("#ltTargetInput").value, 10) || 1);
         const goal = {
           id: uid("lt"),
@@ -1306,7 +1319,7 @@
           notes: "",
           createdAt: new Date().toISOString(),
         };
-        s.longTermGoals.unshift(goal);
+        cur.longTermGoals.unshift(goal);
         saveLocalMirror();
         renderBadges();
         renderLongTerm(sidebarEl, mainEl);
@@ -1323,7 +1336,8 @@
 
       mainEl.querySelectorAll("[data-lt-toggle]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const g = s.longTermGoals.find((x) => x.id === btn.dataset.ltToggle);
+          const cur = getState();
+          const g = cur.longTermGoals.find((x) => x.id === btn.dataset.ltToggle);
           if (!g) return;
           g.done = !g.done;
           g.doneDate = g.done ? todayStr() : "";
@@ -1340,7 +1354,8 @@
 
       mainEl.querySelectorAll("[data-lt-step]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const g = s.longTermGoals.find((x) => x.id === btn.dataset.ltStep);
+          const cur = getState();
+          const g = cur.longTermGoals.find((x) => x.id === btn.dataset.ltStep);
           if (!g) return;
           const delta = Number(btn.dataset.delta);
           g.progressCur = Math.max(0, Math.min(g.progressTarget || 1, (g.progressCur || 0) + delta));
@@ -1362,7 +1377,8 @@
       mainEl.querySelectorAll("[data-lt-del]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.ltDel;
-          s.longTermGoals = s.longTermGoals.filter((x) => x.id !== id);
+          const cur = getState();
+          cur.longTermGoals = cur.longTermGoals.filter((x) => x.id !== id);
           saveLocalMirror();
           renderBadges();
           renderLongTerm(sidebarEl, mainEl);
@@ -1438,6 +1454,7 @@
 
       sidebarEl.querySelector("#healthCfgForm").addEventListener("submit", async (e) => {
         e.preventDefault();
+        const cur = getState();
         const nextCfg = {
           mealsTarget: Math.max(1, parseInt(sidebarEl.querySelector("#cfgMeals").value, 10) || 2),
           waterTargetL: Math.max(0.5, parseFloat(sidebarEl.querySelector("#cfgWater").value) || 3),
@@ -1445,7 +1462,7 @@
           exerciseEnabled: sidebarEl.querySelector("#cfgExEnabled").checked,
           exerciseLabel: sidebarEl.querySelector("#cfgExLabel").value.trim() || "Workout / Walk",
         };
-        s.healthConfig = nextCfg;
+        cur.healthConfig = nextCfg;
         saveLocalMirror();
         renderBadges();
         renderHealth(sidebarEl, mainEl);
@@ -1567,30 +1584,35 @@
 
       mainEl.querySelectorAll("[data-h-meal]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          await patchHealth(today, { meals: (s.healthLogs[today]?.meals || 0) + Number(btn.dataset.hMeal) });
+          const curMeals = getState().healthLogs?.[today]?.meals || 0;
+          await patchHealth(today, { meals: curMeals + Number(btn.dataset.hMeal) });
           renderHealth(sidebarEl, mainEl);
         });
       });
       mainEl.querySelectorAll("[data-h-water]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          await patchHealth(today, { waterL: (s.healthLogs[today]?.waterL || 0) + Number(btn.dataset.hWater) });
+          const curWater = getState().healthLogs?.[today]?.waterL || 0;
+          await patchHealth(today, { waterL: curWater + Number(btn.dataset.hWater) });
           renderHealth(sidebarEl, mainEl);
         });
       });
       mainEl.querySelectorAll("[data-h-sleep]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          await patchHealth(today, { sleepH: (s.healthLogs[today]?.sleepH || 0) + Number(btn.dataset.hSleep) });
+          const curSleep = getState().healthLogs?.[today]?.sleepH || 0;
+          await patchHealth(today, { sleepH: curSleep + Number(btn.dataset.hSleep) });
           renderHealth(sidebarEl, mainEl);
         });
       });
       mainEl.querySelector("#setSleepTargetBtn").addEventListener("click", async () => {
-        await patchHealth(today, { sleepH: cfg.sleepTargetH });
+        const targetSleep = getState().healthConfig?.sleepTargetH || cfg.sleepTargetH;
+        await patchHealth(today, { sleepH: targetSleep });
         renderHealth(sidebarEl, mainEl);
       });
       const exBtn = mainEl.querySelector("#toggleExBtn");
       if (exBtn) {
         exBtn.addEventListener("click", async () => {
-          await patchHealth(today, { exerciseDone: !(s.healthLogs[today]?.exerciseDone) });
+          const curEx = Boolean(getState().healthLogs?.[today]?.exerciseDone);
+          await patchHealth(today, { exerciseDone: !curEx });
           renderHealth(sidebarEl, mainEl);
         });
       }
@@ -1645,6 +1667,8 @@
         e.preventDefault();
         const name = sidebarEl.querySelector("#newProjName").value.trim();
         if (!name) return;
+        if (typeof flushPendingProjectNotes === "function") await flushPendingProjectNotes();
+        const cur = getState();
         const proj = {
           id: uid("proj"),
           name,
@@ -1654,7 +1678,7 @@
           notes: "",
           createdAt: new Date().toISOString(),
         };
-        s.projects.unshift(proj);
+        cur.projects.unshift(proj);
         activeProjectId = proj.id;
         saveLocalMirror();
         renderBadges();
@@ -1664,7 +1688,8 @@
       });
 
       sidebarEl.querySelectorAll("[data-select-proj]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
+          if (typeof flushPendingProjectNotes === "function") await flushPendingProjectNotes();
           activeProjectId = btn.dataset.selectProj;
           renderProjects(sidebarEl, mainEl);
         });
@@ -1672,6 +1697,7 @@
 
       const activeProj = projects.find((p) => p.id === activeProjectId);
       if (!activeProj) {
+        flushPendingProjectNotes = null;
         mainEl.innerHTML = `
           <div class="empty-state">
             <p><strong>No projects created yet.</strong></p>
@@ -1680,6 +1706,7 @@
         `;
         return;
       }
+      const activeProjId = activeProj.id;
 
       const projItems = pTasks.filter((t) => {
         if (t.projectId !== activeProj.id) return false;
@@ -1744,32 +1771,62 @@
         </section>
       `;
 
+      const notesBox = mainEl.querySelector("#projNotesBox");
+      const getLiveProj = () => (getState().projects || []).find((p) => p.id === activeProjId);
+
+      flushPendingProjectNotes = async () => {
+        if (projectNoteTimer) {
+          clearTimeout(projectNoteTimer);
+          projectNoteTimer = null;
+          const liveP = getLiveProj();
+          if (liveP) {
+            liveP.notes = notesBox.value;
+            saveLocalMirror();
+            await sync("upsertProject", liveP);
+          }
+        }
+      };
+
       mainEl.querySelector("#projStatusSelect").addEventListener("change", async (e) => {
-        activeProj.status = e.target.value;
+        const liveP = getLiveProj();
+        if (!liveP) return;
+        liveP.status = e.target.value;
         saveLocalMirror();
-        await sync("upsertProject", activeProj);
-        showToast(`Project marked ${activeProj.status}`);
+        await sync("upsertProject", liveP);
+        showToast(`Project marked ${liveP.status}`);
       });
 
-      mainEl.querySelector("#projNotesBox").addEventListener("input", (e) => {
-        activeProj.notes = e.target.value;
+      notesBox.addEventListener("input", (e) => {
+        const liveP = getLiveProj();
+        if (!liveP) return;
+        liveP.notes = e.target.value;
         saveLocalMirror();
         clearTimeout(projectNoteTimer);
         projectNoteTimer = setTimeout(() => {
-          sync("upsertProject", activeProj);
+          projectNoteTimer = null;
+          const targetP = getLiveProj();
+          if (targetP) sync("upsertProject", targetP);
         }, 300);
+      });
+      notesBox.addEventListener("blur", () => {
+        if (typeof flushPendingProjectNotes === "function") flushPendingProjectNotes();
       });
 
       mainEl.querySelector("#deleteProjBtn").addEventListener("click", async () => {
-        if (!confirm(`Burn project "${activeProj.name}" and all its items?`)) return;
-        const delId = activeProj.id;
-        s.projects = s.projects.filter((p) => p.id !== delId);
-        s.projectTasks = s.projectTasks.filter((t) => t.projectId !== delId);
-        activeProjectId = s.projects[0]?.id || null;
+        const liveP = getLiveProj();
+        if (!liveP) return;
+        if (!confirm(`Burn project "${liveP.name}" and all its items?`)) return;
+        clearTimeout(projectNoteTimer);
+        projectNoteTimer = null;
+        flushPendingProjectNotes = null;
+        const cur = getState();
+        cur.projects = cur.projects.filter((p) => p.id !== activeProjId);
+        cur.projectTasks = cur.projectTasks.filter((t) => t.projectId !== activeProjId);
+        activeProjectId = cur.projects[0]?.id || null;
         saveLocalMirror();
         renderBadges();
         renderProjects(sidebarEl, mainEl);
-        await sync("deleteProject", delId);
+        await sync("deleteProject", activeProjId);
         renderBadges();
       });
 
@@ -1777,16 +1834,17 @@
         e.preventDefault();
         const title = mainEl.querySelector("#projTaskTitle").value.trim();
         if (!title) return;
+        const cur = getState();
         const item = {
           id: uid("pt"),
-          projectId: activeProj.id,
+          projectId: activeProjId,
           title,
           kind: mainEl.querySelector("#projTaskKind").value,
           done: false,
           doneDate: "",
           createdAt: new Date().toISOString(),
         };
-        s.projectTasks.unshift(item);
+        cur.projectTasks.unshift(item);
         saveLocalMirror();
         renderProjects(sidebarEl, mainEl);
         await sync("upsertProjectTask", item);
@@ -1794,7 +1852,8 @@
 
       mainEl.querySelectorAll("[data-ptask-toggle]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          const t = s.projectTasks.find((x) => x.id === btn.dataset.ptaskToggle);
+          const cur = getState();
+          const t = cur.projectTasks.find((x) => x.id === btn.dataset.ptaskToggle);
           if (!t) return;
           t.done = !t.done;
           t.doneDate = t.done ? todayStr() : "";
@@ -1807,7 +1866,8 @@
       mainEl.querySelectorAll("[data-ptask-del]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.ptaskDel;
-          s.projectTasks = s.projectTasks.filter((x) => x.id !== id);
+          const cur = getState();
+          cur.projectTasks = cur.projectTasks.filter((x) => x.id !== id);
           saveLocalMirror();
           renderProjects(sidebarEl, mainEl);
           await sync("deleteProjectTask", id);
@@ -1843,13 +1903,15 @@
       `;
 
       sidebarEl.querySelector("#newScratchBtn").addEventListener("click", async () => {
+        if (typeof flushPendingScratch === "function") await flushPendingScratch();
+        const cur = getState();
         const page = {
           id: uid("page"),
-          title: `Page ${pages.length + 1}`,
+          title: `Page ${(cur.scratchPages || []).length + 1}`,
           content: "",
           updatedAt: new Date().toISOString(),
         };
-        s.scratchPages.unshift(page);
+        cur.scratchPages.unshift(page);
         activeScratchId = page.id;
         saveLocalMirror();
         renderBadges();
@@ -1859,7 +1921,8 @@
       });
 
       sidebarEl.querySelectorAll("[data-scratch-id]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
+          if (typeof flushPendingScratch === "function") await flushPendingScratch();
           activeScratchId = btn.dataset.scratchId;
           renderScratchpad(sidebarEl, mainEl);
         });
@@ -1867,9 +1930,11 @@
 
       const activePage = pages.find((p) => p.id === activeScratchId);
       if (!activePage) {
+        flushPendingScratch = null;
         mainEl.innerHTML = `<div class="empty-state"><p>No pages in this notebook yet.</p></div>`;
         return;
       }
+      const activePageId = activePage.id;
 
       const words = activePage.content.trim() ? activePage.content.trim().split(/\s+/).length : 0;
 
@@ -1891,41 +1956,74 @@
       const bodyInput = mainEl.querySelector("#scratchBodyInput");
       const countsEl = mainEl.querySelector("#scratchCounts");
       const saveStateEl = mainEl.querySelector("#scratchSaveState");
+      const getLivePage = () => (getState().scratchPages || []).find((p) => p.id === activePageId);
+
+      const applyScratchInputs = () => {
+        const livePg = getLivePage();
+        if (!livePg) return null;
+        livePg.title = titleInput.value.trim() || "Untitled Page";
+        livePg.content = bodyInput.value;
+        livePg.updatedAt = new Date().toISOString();
+        const w = livePg.content.trim() ? livePg.content.trim().split(/\s+/).length : 0;
+        countsEl.textContent = `${w} words · ${livePg.content.length} chars`;
+        saveLocalMirror();
+        const activeBtn = sidebarEl.querySelector(`[data-scratch-id="${livePg.id}"] .topic-item-name`);
+        if (activeBtn) activeBtn.textContent = livePg.title;
+        return livePg;
+      };
+
+      flushPendingScratch = async () => {
+        if (scratchSaveTimer) {
+          clearTimeout(scratchSaveTimer);
+          scratchSaveTimer = null;
+          const livePg = applyScratchInputs();
+          if (livePg) {
+            await sync("upsertScratchPage", livePg);
+            saveStateEl.textContent = isDesktop ? "Sealed in vault" : "Saved locally";
+          }
+        }
+      };
 
       const scheduleSave = () => {
-        activePage.title = titleInput.value.trim() || "Untitled Page";
-        activePage.content = bodyInput.value;
-        activePage.updatedAt = new Date().toISOString();
-        const w = activePage.content.trim() ? activePage.content.trim().split(/\s+/).length : 0;
-        countsEl.textContent = `${w} words · ${activePage.content.length} chars`;
+        const livePg = applyScratchInputs();
+        if (!livePg) return;
         saveStateEl.textContent = "Inscribing...";
-        saveLocalMirror();
-
-        const activeBtn = sidebarEl.querySelector(`[data-scratch-id="${activePage.id}"] .topic-item-name`);
-        if (activeBtn) activeBtn.textContent = activePage.title;
 
         clearTimeout(scratchSaveTimer);
         scratchSaveTimer = setTimeout(async () => {
-          await sync("upsertScratchPage", activePage);
-          saveStateEl.textContent = isDesktop ? "Sealed in vault" : "Saved locally";
+          scratchSaveTimer = null;
+          const targetPg = getLivePage();
+          if (targetPg) {
+            await sync("upsertScratchPage", targetPg);
+            saveStateEl.textContent = isDesktop ? "Sealed in vault" : "Saved locally";
+          }
         }, 250);
       };
 
       titleInput.addEventListener("input", scheduleSave);
       bodyInput.addEventListener("input", scheduleSave);
+      titleInput.addEventListener("blur", () => {
+        if (typeof flushPendingScratch === "function") flushPendingScratch();
+      });
+      bodyInput.addEventListener("blur", () => {
+        if (typeof flushPendingScratch === "function") flushPendingScratch();
+      });
 
       mainEl.querySelector("#deleteScratchBtn").addEventListener("click", async () => {
-        if (pages.length <= 1) {
+        const cur = getState();
+        if ((cur.scratchPages || []).length <= 1) {
           showToast("At least one page remains bound to the notebook");
           return;
         }
-        const delId = activePage.id;
-        s.scratchPages = s.scratchPages.filter((p) => p.id !== delId);
-        activeScratchId = s.scratchPages[0]?.id || null;
+        clearTimeout(scratchSaveTimer);
+        scratchSaveTimer = null;
+        flushPendingScratch = null;
+        cur.scratchPages = cur.scratchPages.filter((p) => p.id !== activePageId);
+        activeScratchId = cur.scratchPages[0]?.id || null;
         saveLocalMirror();
         renderBadges();
         renderScratchpad(sidebarEl, mainEl);
-        await sync("deleteScratchPage", delId);
+        await sync("deleteScratchPage", activePageId);
         renderBadges();
       });
     }

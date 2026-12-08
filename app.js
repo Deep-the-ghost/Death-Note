@@ -213,9 +213,14 @@
     authPassInput: document.getElementById("authPassInput"),
     authConfirmWrap: document.getElementById("authConfirmWrap"),
     authConfirmInput: document.getElementById("authConfirmInput"),
+    togglePassVisBtn: document.getElementById("togglePassVisBtn"),
     authFeedbackMsg: document.getElementById("authFeedbackMsg"),
     authSubmitBtn: document.getElementById("authSubmitBtn"),
     continueOfflineBtn: document.getElementById("continueOfflineBtn"),
+    sidebarCloudEmail: document.getElementById("sidebarCloudEmail"),
+    sidebarSyncBtn: document.getElementById("sidebarSyncBtn"),
+    sidebarSignOutBtn: document.getElementById("sidebarSignOutBtn"),
+    sidebarSignInBtn: document.getElementById("sidebarSignInBtn"),
     introOverlay: document.getElementById("introOverlay"),
     introOwnerStatic: document.getElementById("introOwnerStatic"),
     introOwnerName: document.getElementById("introOwnerName"),
@@ -581,6 +586,26 @@
 
   function renderOwnerName() {
     els.ownerNameDisplay.textContent = state.username ? state.username : "Set Name";
+    if (els.sidebarCloudEmail) {
+      els.sidebarCloudEmail.textContent = cloudAuth.signedIn
+        ? cloudAuth.user?.email || "Cloud Synced"
+        : "Offline Vault";
+    }
+    if (els.sidebarSyncBtn) els.sidebarSyncBtn.hidden = !cloudAuth.signedIn || !IS_DESKTOP;
+    if (els.sidebarSignOutBtn) els.sidebarSignOutBtn.hidden = !cloudAuth.signedIn;
+    if (els.sidebarSignInBtn) els.sidebarSignInBtn.hidden = cloudAuth.signedIn;
+  }
+
+  async function performSignOut() {
+    if (IS_DESKTOP && window.lcDesktop?.cloudSignOut) {
+      await window.lcDesktop.cloudSignOut().catch(() => {});
+    }
+    cloudAuth = { signedIn: false, user: null, skippedOffline: false };
+    setSyncIndicator(IS_DESKTOP, IS_DESKTOP ? "SQLite Vault" : IS_HTTP ? "Backend Synced" : "Local Browser Storage");
+    renderOwnerName();
+    closeDbModal();
+    showAuthSplash("signin");
+    showToast("Signed out");
   }
 
   function fmtStudyShort(sec) {
@@ -879,27 +904,43 @@
     },
   };
 
+  let httpSavePromise = null;
+  let httpSaveQueued = false;
+
   async function saveHttpState() {
     if (!IS_HTTP) return null;
-    try {
-      const updated = await apiRequest("/api/state", {
-        method: "PUT",
-        body: JSON.stringify(state),
-      });
-      if (updated) {
-        state = normalizeState(updated, state.username);
-        saveLocalMirror();
-        setSyncIndicator(true, "Backend Synced");
-        return updated;
+    if (httpSavePromise) {
+      httpSaveQueued = true;
+      return httpSavePromise;
+    }
+    httpSavePromise = (async () => {
+      let lastUpdated = null;
+      try {
+        do {
+          httpSaveQueued = false;
+          const updated = await apiRequest("/api/state", {
+            method: "PUT",
+            body: JSON.stringify(state),
+          });
+          if (updated) {
+            lastUpdated = updated;
+            saveLocalMirror();
+            setSyncIndicator(true, "Backend Synced");
+          }
+        } while (httpSaveQueued);
+      } catch {} finally {
+        httpSavePromise = null;
       }
-    } catch {}
-    return null;
+      return lastUpdated;
+    })();
+    return httpSavePromise;
   }
 
   const sectionsController = window.DeathNoteSections.createController({
     getState: () => state,
     setState: (next) => {
-      state = normalizeState(next, state.username);
+      const norm = normalizeState(next, state.username);
+      Object.assign(state, norm);
       saveLocalMirror();
     },
     saveLocalMirror,
@@ -1487,6 +1528,16 @@
     tab.addEventListener("click", () => setAuthMode(tab.dataset.authTab));
   });
 
+  if (els.togglePassVisBtn) {
+    els.togglePassVisBtn.addEventListener("click", () => {
+      const currentlyVisible = els.authPassInput?.type === "text";
+      const nextType = currentlyVisible ? "password" : "text";
+      if (els.authPassInput) els.authPassInput.type = nextType;
+      if (els.authConfirmInput) els.authConfirmInput.type = nextType;
+      els.togglePassVisBtn.textContent = currentlyVisible ? "Show" : "Hide";
+    });
+  }
+
   if (els.authGateForm) {
     els.authGateForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -1738,7 +1789,7 @@
       }
       saveLocalMirror();
       renderAll();
-      showToast("Reset LeetCode baseline to 99");
+      showToast("LeetCode ledger reset to 0");
     } catch {
       showToast("Failed to reset database");
     }
@@ -1787,16 +1838,29 @@
     });
   }
 
-  if (els.cloudSignOutBtn) {
-    els.cloudSignOutBtn.addEventListener("click", async () => {
-      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignOut) return;
-      await window.lcDesktop.cloudSignOut();
-      cloudAuth = { signedIn: false, user: null, skippedOffline: false };
-      setSyncIndicator(true, "SQLite Vault");
-      closeDbModal();
-      showAuthSplash();
-      showToast("Signed out of cloud account");
+  if (els.sidebarSignInBtn) {
+    els.sidebarSignInBtn.addEventListener("click", () => showAuthSplash("signin"));
+  }
+  if (els.sidebarSignOutBtn) {
+    els.sidebarSignOutBtn.addEventListener("click", performSignOut);
+  }
+  if (els.sidebarSyncBtn) {
+    els.sidebarSyncBtn.addEventListener("click", async () => {
+      if (!IS_DESKTOP || !window.lcDesktop?.cloudSyncNow) return;
+      els.sidebarSyncBtn.disabled = true;
+      els.sidebarSyncBtn.textContent = "Syncing...";
+      try {
+        const res = await window.lcDesktop.cloudSyncNow();
+        showToast(res?.ok ? "Cloud synced!" : res?.message || "Sync failed");
+      } finally {
+        els.sidebarSyncBtn.disabled = false;
+        els.sidebarSyncBtn.textContent = "↻ Sync";
+      }
     });
+  }
+
+  if (els.cloudSignOutBtn) {
+    els.cloudSignOutBtn.addEventListener("click", performSignOut);
   }
 
   if (els.checkUpdatesBtn) {
