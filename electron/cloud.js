@@ -325,30 +325,38 @@ class CloudManager {
   }
 
   async signInWithEmail(email, password) {
-    const { data, error } = await this.supabase.auth.signInWithPassword({
-      email: String(email || "").trim(),
-      password: String(password || ""),
-    });
-    if (error) return { ok: false, message: error.message };
-    const syncRes = await this.reconcileOnLogin(data.user);
-    return { ok: true, user: { id: data.user.id, email: data.user.email || "" }, ...syncRes };
+    try {
+      const { data, error } = await this.supabase.auth.signInWithPassword({
+        email: String(email || "").trim(),
+        password: String(password || ""),
+      });
+      if (error) return { ok: false, message: error.message };
+      const syncRes = await this.reconcileOnLogin(data.user);
+      return { ok: true, user: { id: data.user.id, email: data.user.email || "" }, ...syncRes };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Network error during sign in." };
+    }
   }
 
   async signUpWithEmail(email, password) {
-    const { data, error } = await this.supabase.auth.signUp({
-      email: String(email || "").trim(),
-      password: String(password || ""),
-    });
-    if (error) return { ok: false, message: error.message };
-    if (!data.session) {
-      return {
-        ok: true,
-        needsEmailConfirm: true,
-        message: "Verification email sent. Confirm it in your inbox, then sign in.",
-      };
+    try {
+      const { data, error } = await this.supabase.auth.signUp({
+        email: String(email || "").trim(),
+        password: String(password || ""),
+      });
+      if (error) return { ok: false, message: error.message };
+      if (!data.session) {
+        return {
+          ok: true,
+          needsEmailConfirm: true,
+          message: "Account created! Check your Gmail inbox to confirm, then click Sign In.",
+        };
+      }
+      const syncRes = await this.reconcileOnLogin(data.user);
+      return { ok: true, user: { id: data.user.id, email: data.user.email || "" }, ...syncRes };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Network error during sign up." };
     }
-    const syncRes = await this.reconcileOnLogin(data.user);
-    return { ok: true, user: { id: data.user.id, email: data.user.email || "" }, ...syncRes };
   }
 
   async signOut() {

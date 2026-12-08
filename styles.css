@@ -2447,43 +2447,122 @@ html, body {
   }
 }
 
-/* Cloud Auth Splash Box */
-.dn-auth-box {
-  width: 100%;
+/* Separate Dedicated Auth Page (Clean, Separate from Death Note Book Cover) */
+.auth-page-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--bg);
+  background-image: var(--bg-glow);
+  animation: pageReveal 0.22s ease-out;
+}
+
+.auth-page-card {
+  width: min(420px, 94vw);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 28px 26px 22px;
+  box-shadow: var(--shadow);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
+}
+
+.auth-page-head {
+  display: flex;
   align-items: center;
-  margin-top: 6px;
+  gap: 14px;
 }
 
-.dn-email-form {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.auth-page-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-.dn-email-form input {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(236, 230, 219, 0.2);
-  border-radius: 7px;
-  color: #f3ede2;
-  padding: 8px 11px;
+.auth-page-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.auth-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  border-radius: 6px;
+  padding: 8px 12px;
   font-family: inherit;
   font-size: 13px;
-  outline: none;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.dn-email-form input:focus {
-  border-color: var(--accent);
+.auth-tab:hover {
+  color: var(--text);
 }
 
-.dn-auth-btn-row {
+.auth-tab.active {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--text);
+}
+
+.auth-page-form {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auth-submit-btn {
   width: 100%;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.auth-feedback {
+  font-size: 12.5px;
+  border-radius: 7px;
+  padding: 8px 11px;
+  line-height: 1.45;
+}
+
+.auth-feedback.is-err {
+  color: #fca5a5;
+  background: rgba(185, 28, 28, 0.22);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.auth-feedback.is-ok {
+  color: var(--easy);
+  background: var(--easy-soft);
+  border: 1px solid var(--easy-border);
+}
+
+.auth-page-foot {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  text-align: center;
 }
 
 .dn-auth-err {

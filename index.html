@@ -7,14 +7,58 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
-  <script defer src="data.js?v=16"></script>
-  <script defer src="sections.js?v=16"></script>
-  <script defer src="app.js?v=16"></script>
+  <link rel="stylesheet" href="styles.css?v=17" />
+  <script defer src="data.js?v=17"></script>
+  <script defer src="sections.js?v=17"></script>
+  <script defer src="app.js?v=17"></script>
 </head>
 <body>
-  <!-- Death Note Startup Cover Splash -->
-  <div id="introOverlay" class="dn-intro-overlay" aria-hidden="false">
+  <!-- Dedicated Cloud Sign In / Sign Up Page (Separate from the Death Note Cover) -->
+  <section id="authOverlay" class="auth-page-overlay" aria-label="Account Sign In" hidden>
+    <div class="auth-page-card corner-ornate">
+      <div class="auth-page-head">
+        <div class="brand-mark" aria-hidden="true">DN</div>
+        <div>
+          <div class="drawer-meta mono">DEATH NOTE CLOUD</div>
+          <h1 class="auth-page-title">Task Force Access</h1>
+        </div>
+      </div>
+      <p class="auth-page-sub">Sign in to sync your notebook across devices and join buddy Honor standings.</p>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+        <button id="authTabSignIn" type="button" class="auth-tab active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>
+        <button id="authTabSignUp" type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Sign Up</button>
+      </div>
+
+      <form id="authGateForm" class="auth-page-form" novalidate>
+        <label class="field">
+          <span>Email (Gmail or any email)</span>
+          <input id="authEmailInput" type="email" placeholder="you@gmail.com" autocomplete="email" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input id="authPassInput" type="password" minlength="6" placeholder="Minimum 6 characters" autocomplete="current-password" required />
+        </label>
+        <label id="authConfirmWrap" class="field" hidden>
+          <span>Confirm Password</span>
+          <input id="authConfirmInput" type="password" minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
+        </label>
+
+        <div id="authFeedbackMsg" class="auth-feedback" hidden></div>
+
+        <button id="authSubmitBtn" type="submit" class="btn btn-primary auth-submit-btn">Sign In</button>
+      </form>
+
+      <div class="auth-page-foot">
+        <button id="continueOfflineBtn" type="button" class="link-btn" style="color:var(--text-muted);">
+          Skip for now · Use Offline Vault Only
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Death Note Startup Cover Splash (Pure Book Cover) -->
+  <div id="introOverlay" class="dn-intro-overlay is-hidden" aria-hidden="true">
     <div id="introCover" class="dn-cover">
       <div class="dn-spine" aria-hidden="true"></div>
       <div class="dn-cover-inner">
@@ -26,20 +70,6 @@
         <h1 class="dn-cover-title">DEATH NOTE</h1>
         <div class="dn-divider" aria-hidden="true"><span>◆</span></div>
         <p class="dn-cover-rule">“Whosever name is written in this note shall fall.”</p>
-
-        <div id="introAuthBox" class="dn-auth-box" hidden>
-          <span class="dn-owner-label">CLOUD SYNC &amp; LEADERBOARD ACCOUNT</span>
-          <form id="emailAuthForm" class="dn-email-form">
-            <input id="authEmailInput" type="email" placeholder="Email (e.g. you@gmail.com)" autocomplete="email" required />
-            <input id="authPassInput" type="password" minlength="6" placeholder="Password (min 6 chars)" autocomplete="current-password" required />
-            <div class="dn-auth-btn-row">
-              <button id="emailLoginBtn" type="submit" class="btn btn-primary" style="flex:1;">Sign In</button>
-              <button id="emailSignupBtn" type="button" class="btn btn-ghost" style="flex:1;">Sign Up</button>
-            </div>
-          </form>
-          <div id="authErrorMsg" class="dn-auth-err" hidden></div>
-          <button id="continueOfflineBtn" type="button" class="link-btn" style="font-size:11.5px;color:var(--text-dim);margin-top:4px;">Continue offline (local vault only)</button>
-        </div>
 
         <div id="introOwnerStatic" class="dn-owner-static" hidden>
           <span class="dn-owner-label">THIS NOTEBOOK BELONGS TO</span>

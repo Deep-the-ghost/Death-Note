@@ -198,17 +198,25 @@
     return `${y}-${m}-${day}`;
   }
 
+  const SUPABASE_REST_URL = "https://rjimwsgvpfjjzcrbjeiv.supabase.co";
+  const SUPABASE_REST_KEY = "sb_publishable_g7_0TwLCPyZwJ6dxTe_pfA_yIUNu9D1";
+
+  let authMode = "signin"; // "signin" | "signup"
+
   // DOM refs
   const els = {
-    introOverlay: document.getElementById("introOverlay"),
-    introAuthBox: document.getElementById("introAuthBox"),
-    emailAuthForm: document.getElementById("emailAuthForm"),
+    authOverlay: document.getElementById("authOverlay"),
+    authTabSignIn: document.getElementById("authTabSignIn"),
+    authTabSignUp: document.getElementById("authTabSignUp"),
+    authGateForm: document.getElementById("authGateForm"),
     authEmailInput: document.getElementById("authEmailInput"),
     authPassInput: document.getElementById("authPassInput"),
-    emailLoginBtn: document.getElementById("emailLoginBtn"),
-    emailSignupBtn: document.getElementById("emailSignupBtn"),
-    authErrorMsg: document.getElementById("authErrorMsg"),
+    authConfirmWrap: document.getElementById("authConfirmWrap"),
+    authConfirmInput: document.getElementById("authConfirmInput"),
+    authFeedbackMsg: document.getElementById("authFeedbackMsg"),
+    authSubmitBtn: document.getElementById("authSubmitBtn"),
     continueOfflineBtn: document.getElementById("continueOfflineBtn"),
+    introOverlay: document.getElementById("introOverlay"),
     introOwnerStatic: document.getElementById("introOwnerStatic"),
     introOwnerName: document.getElementById("introOwnerName"),
     introOwnerForm: document.getElementById("introOwnerForm"),
@@ -384,21 +392,59 @@
     }, 420);
   }
 
-  function showAuthSplash() {
+  function setAuthFeedback(msg, isOk = false) {
+    if (!els.authFeedbackMsg) return;
+    if (!msg) {
+      els.authFeedbackMsg.hidden = true;
+      els.authFeedbackMsg.textContent = "";
+      return;
+    }
+    els.authFeedbackMsg.textContent = msg;
+    els.authFeedbackMsg.className = `auth-feedback ${isOk ? "is-ok" : "is-err"}`;
+    els.authFeedbackMsg.hidden = false;
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode === "signup" ? "signup" : "signin";
+    const isSignup = authMode === "signup";
+    if (els.authTabSignIn) {
+      els.authTabSignIn.classList.toggle("active", !isSignup);
+      els.authTabSignIn.setAttribute("aria-selected", String(!isSignup));
+    }
+    if (els.authTabSignUp) {
+      els.authTabSignUp.classList.toggle("active", isSignup);
+      els.authTabSignUp.setAttribute("aria-selected", String(isSignup));
+    }
+    if (els.authConfirmWrap) els.authConfirmWrap.hidden = !isSignup;
+    if (els.authPassInput) els.authPassInput.autocomplete = isSignup ? "new-password" : "current-password";
+    if (els.authSubmitBtn) els.authSubmitBtn.textContent = isSignup ? "Create Account" : "Sign In";
+    setAuthFeedback("");
+  }
+
+  function hideAuthSplash() {
+    if (els.authOverlay) {
+      els.authOverlay.hidden = true;
+      els.authOverlay.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function showAuthSplash(mode = "signin") {
     clearTimeout(introDismissTimer);
-    els.introOverlay.classList.remove("is-hidden", "is-closing");
-    els.introOverlay.setAttribute("aria-hidden", "false");
-    els.introOwnerStatic.hidden = true;
-    els.introOwnerForm.hidden = true;
-    if (els.introAuthBox) els.introAuthBox.hidden = false;
-    if (els.authErrorMsg) els.authErrorMsg.hidden = true;
+    els.introOverlay.classList.add("is-hidden");
+    els.introOverlay.setAttribute("aria-hidden", "true");
+    setAuthMode(mode);
+    if (els.authOverlay) {
+      els.authOverlay.hidden = false;
+      els.authOverlay.setAttribute("aria-hidden", "false");
+    }
+    setTimeout(() => els.authEmailInput?.focus(), 60);
   }
 
   function showOwnerClaimSplash(prefill = "") {
     clearTimeout(introDismissTimer);
+    hideAuthSplash();
     els.introOverlay.classList.remove("is-hidden", "is-closing");
     els.introOverlay.setAttribute("aria-hidden", "false");
-    if (els.introAuthBox) els.introAuthBox.hidden = true;
     els.introOwnerStatic.hidden = true;
     els.introOwnerForm.hidden = false;
     els.introOwnerInput.value = prefill;
@@ -406,18 +452,18 @@
   }
 
   function runStartupIntro() {
-    if (IS_DESKTOP && !cloudAuth.signedIn && !cloudAuth.skippedOffline && els.introAuthBox) {
-      showAuthSplash();
+    if (!cloudAuth.signedIn && !cloudAuth.skippedOffline && els.authOverlay) {
+      showAuthSplash("signin");
       return;
     }
 
+    hideAuthSplash();
     const owner = (state.username || "").trim();
     if (!owner) {
       showOwnerClaimSplash("");
       return;
     }
 
-    if (els.introAuthBox) els.introAuthBox.hidden = true;
     els.introOwnerForm.hidden = true;
     els.introOwnerStatic.hidden = false;
     els.introOwnerName.textContent = owner;
@@ -429,7 +475,7 @@
     document.addEventListener(
       "keydown",
       function onIntroKey() {
-        if (!els.introOverlay.classList.contains("is-hidden") && els.introOwnerForm.hidden && (!els.introAuthBox || els.introAuthBox.hidden)) {
+        if (!els.introOverlay.classList.contains("is-hidden") && els.introOwnerForm.hidden) {
           dismiss();
         }
       },
@@ -438,20 +484,49 @@
     introDismissTimer = setTimeout(dismiss, 1500);
   }
 
+  async function browserSupabaseAuth(action, email, password) {
+    try {
+      const endpoint =
+        action === "signup"
+          ? `${SUPABASE_REST_URL}/auth/v1/signup`
+          : `${SUPABASE_REST_URL}/auth/v1/token?grant_type=password`;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          apikey: SUPABASE_REST_KEY,
+        },
+        body: JSON.stringify({ email, password }),
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        return { ok: false, message: json.msg || json.error_description || json.error || `HTTP ${resp.status}` };
+      }
+      if (action === "signup" && !json.access_token) {
+        return {
+          ok: true,
+          needsEmailConfirm: true,
+          message: "Account created! Check your inbox to confirm email, then click Sign In.",
+        };
+      }
+      return {
+        ok: true,
+        user: { id: json.user?.id || "", email: json.user?.email || email },
+      };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Network request failed" };
+    }
+  }
+
   async function handleCloudAuthResult(res) {
     if (!res?.ok) {
-      if (els.authErrorMsg) {
-        els.authErrorMsg.textContent = res?.message || "Authentication failed";
-        els.authErrorMsg.hidden = false;
-      }
+      setAuthFeedback(res?.message || "Authentication failed", false);
       return;
     }
     if (res.needsEmailConfirm) {
-      if (els.authErrorMsg) {
-        els.authErrorMsg.textContent = res.message;
-        els.authErrorMsg.hidden = false;
-      }
-      showToast(res.message);
+      setAuthMode("signin");
+      setAuthFeedback(res.message, true);
+      showToast("Verification email sent");
       return;
     }
     cloudAuth = { signedIn: true, user: res.user || null, skippedOffline: false };
@@ -460,14 +535,15 @@
       if (state.theme) applyTheme(state.theme, false, false);
       saveLocalMirror();
     }
-    setSyncIndicator(true, "SQLite + Cloud");
+    setSyncIndicator(true, IS_DESKTOP ? "SQLite + Cloud" : "Cloud Session Active");
     renderAll();
+    hideAuthSplash();
 
     if (res.needsUsername || !String(state.username || "").trim()) {
       showOwnerClaimSplash("");
       showToast("Signed in — claim your Holder name!");
     } else {
-      closeIntroSplash();
+      runStartupIntro();
       showToast(res.restoredFromCloud ? `Cloud synced · Welcome back, ${state.username}` : `Signed in as ${state.username}`);
     }
   }
@@ -477,12 +553,13 @@
     if (!clean) return;
     state.username = clean;
     saveLocalMirror();
-    renderOwnerName();
+    renderAll();
     if (IS_DESKTOP) {
       try {
         const updated = await window.lcDesktop.setUsername(clean);
         state = normalizeState(updated, clean);
         saveLocalMirror();
+        renderAll();
       } catch {
         // Keep local mirror
       }
@@ -496,6 +573,7 @@
           state = normalizeState(updated, clean);
           saveLocalMirror();
           setSyncIndicator(true, "Backend Synced");
+          renderAll();
         }
       } catch {}
     }
@@ -1404,41 +1482,56 @@
     showToast(`Welcome, ${val}`);
   });
 
-  if (els.emailAuthForm) {
-    els.emailAuthForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignInEmail) return;
-      const email = els.authEmailInput.value.trim();
-      const pass = els.authPassInput.value;
-      if (!email || pass.length < 6) return;
-      els.emailLoginBtn.disabled = true;
-      try {
-        const res = await window.lcDesktop.cloudSignInEmail(email, pass);
-        await handleCloudAuthResult(res);
-      } finally {
-        els.emailLoginBtn.disabled = false;
-      }
-    });
-  }
+  [els.authTabSignIn, els.authTabSignUp].forEach((tab) => {
+    if (!tab) return;
+    tab.addEventListener("click", () => setAuthMode(tab.dataset.authTab));
+  });
 
-  if (els.emailSignupBtn) {
-    els.emailSignupBtn.addEventListener("click", async () => {
-      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignUpEmail) return;
-      const email = els.authEmailInput.value.trim();
-      const pass = els.authPassInput.value;
-      if (!email || pass.length < 6) {
-        if (els.authErrorMsg) {
-          els.authErrorMsg.textContent = "Enter email and password (at least 6 characters).";
-          els.authErrorMsg.hidden = false;
-        }
+  if (els.authGateForm) {
+    els.authGateForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setAuthFeedback("");
+      const email = (els.authEmailInput?.value || "").trim();
+      const pass = els.authPassInput?.value || "";
+      const confirmPass = els.authConfirmInput?.value || "";
+
+      if (!email || !email.includes("@")) {
+        setAuthFeedback("Please enter a valid email address.", false);
+        els.authEmailInput?.focus();
         return;
       }
-      els.emailSignupBtn.disabled = true;
+      if (pass.length < 6) {
+        setAuthFeedback("Password must be at least 6 characters.", false);
+        els.authPassInput?.focus();
+        return;
+      }
+      if (authMode === "signup" && pass !== confirmPass) {
+        setAuthFeedback("Passwords do not match.", false);
+        els.authConfirmInput?.focus();
+        return;
+      }
+
+      if (els.authSubmitBtn) {
+        els.authSubmitBtn.disabled = true;
+        els.authSubmitBtn.textContent = authMode === "signup" ? "Creating Account..." : "Signing In...";
+      }
+
       try {
-        const res = await window.lcDesktop.cloudSignUpEmail(email, pass);
+        let res;
+        if (IS_DESKTOP && window.lcDesktop?.cloudSignInEmail) {
+          res =
+            authMode === "signup"
+              ? await window.lcDesktop.cloudSignUpEmail(email, pass)
+              : await window.lcDesktop.cloudSignInEmail(email, pass);
+        } else {
+          res = await browserSupabaseAuth(authMode, email, pass);
+        }
         await handleCloudAuthResult(res);
       } finally {
-        els.emailSignupBtn.disabled = false;
+        if (els.authSubmitBtn) {
+          els.authSubmitBtn.disabled = false;
+          els.authSubmitBtn.textContent = authMode === "signup" ? "Create Account" : "Sign In";
+        }
       }
     });
   }
@@ -1446,11 +1539,8 @@
   if (els.continueOfflineBtn) {
     els.continueOfflineBtn.addEventListener("click", () => {
       cloudAuth.skippedOffline = true;
-      if (!String(state.username || "").trim()) {
-        showOwnerClaimSplash("");
-      } else {
-        closeIntroSplash();
-      }
+      hideAuthSplash();
+      runStartupIntro();
     });
   }
 
