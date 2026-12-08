@@ -57,16 +57,31 @@ create table if not exists public.private_messages (
 create index if not exists idx_private_messages_pair
   on public.private_messages (created_at desc, sender_id, recipient_id);
 
+-- Private DM / Buddy Requests (mutual acceptance required before messaging)
+create table if not exists public.buddy_requests (
+  id uuid primary key default gen_random_uuid(),
+  requester_id uuid not null references auth.users(id) on delete cascade,
+  addressee_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create unique index if not exists idx_buddy_requests_pair
+  on public.buddy_requests (least(requester_id, addressee_id), greatest(requester_id, addressee_id));
+
 -- Expose tables to authenticated REST calls
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.profiles to authenticated;
 grant select, insert, update, delete on public.user_snapshots to authenticated;
 grant select, insert, delete on public.private_messages to authenticated;
+grant select, insert, update, delete on public.buddy_requests to authenticated;
 
 -- Enable Row-Level Security on every table
 alter table public.profiles enable row level security;
 alter table public.user_snapshots enable row level security;
 alter table public.private_messages enable row level security;
+alter table public.buddy_requests enable row level security;
 
 -- Profiles policies: visible to signed-in buddies, writable only by owner
 drop policy if exists "profiles_select_authenticated" on public.profiles;
@@ -120,12 +135,55 @@ create policy "snapshots_delete_own"
   to authenticated
   using ((select auth.uid()) = user_id);
 
--- Private 1-on-1 message policies: readable ONLY by sender or recipient
+-- Buddy request policies: only requester & addressee see; only addressee can accept/decline
+drop policy if exists "buddy_requests_select_participants" on public.buddy_requests;
+create policy "buddy_requests_select_participants"
+  on public.buddy_requests for select
+  to authenticated
+  using ((select auth.uid()) = requester_id or (select auth.uid()) = addressee_id);
+
+drop policy if exists "buddy_requests_insert_requester" on public.buddy_requests;
+create policy "buddy_requests_insert_requester"
+  on public.buddy_requests for insert
+  to authenticated
+  with check (
+    (select auth.uid()) = requester_id
+    and requester_id <> addressee_id
+    and status = 'pending'
+  );
+
+drop policy if exists "buddy_requests_update_addressee" on public.buddy_requests;
+create policy "buddy_requests_update_addressee"
+  on public.buddy_requests for update
+  to authenticated
+  using ((select auth.uid()) = addressee_id)
+  with check (
+    (select auth.uid()) = addressee_id
+    and status in ('accepted', 'declined')
+  );
+
+drop policy if exists "buddy_requests_delete_participant" on public.buddy_requests;
+create policy "buddy_requests_delete_participant"
+  on public.buddy_requests for delete
+  to authenticated
+  using ((select auth.uid()) = requester_id or (select auth.uid()) = addressee_id);
+
+-- Private 1-on-1 message policies: ONLY participants with an ACCEPTED buddy_request can read or send
 drop policy if exists "private_messages_select_participants" on public.private_messages;
 create policy "private_messages_select_participants"
   on public.private_messages for select
   to authenticated
-  using ((select auth.uid()) = sender_id or (select auth.uid()) = recipient_id);
+  using (
+    ((select auth.uid()) = sender_id or (select auth.uid()) = recipient_id)
+    and exists (
+      select 1 from public.buddy_requests br
+      where br.status = 'accepted'
+        and (
+          (br.requester_id = sender_id and br.addressee_id = recipient_id)
+          or (br.requester_id = recipient_id and br.addressee_id = sender_id)
+        )
+    )
+  );
 
 drop policy if exists "private_messages_insert_sender" on public.private_messages;
 create policy "private_messages_insert_sender"
@@ -136,6 +194,14 @@ create policy "private_messages_insert_sender"
     and sender_id <> recipient_id
     and length(trim(body)) > 0
     and length(body) <= 1000
+    and exists (
+      select 1 from public.buddy_requests br
+      where br.status = 'accepted'
+        and (
+          (br.requester_id = sender_id and br.addressee_id = recipient_id)
+          or (br.requester_id = recipient_id and br.addressee_id = sender_id)
+        )
+    )
   );
 
 drop policy if exists "private_messages_delete_sender" on public.private_messages;

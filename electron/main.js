@@ -187,6 +187,12 @@ function registerIpc() {
   ipcMain.handle("cloud:signOut", () => cloud.signOut());
   ipcMain.handle("cloud:syncNow", () => cloud.pushNow());
   ipcMain.handle("cloud:fetchLeaderboard", () => cloud.fetchLeaderboard());
+  ipcMain.handle("cloud:fetchBuddyRequests", () => cloud.fetchBuddyRequests());
+  ipcMain.handle("cloud:sendBuddyRequest", (_evt, buddyUserId) => cloud.sendBuddyRequest(buddyUserId));
+  ipcMain.handle("cloud:respondBuddyRequest", (_evt, requestId, decision) =>
+    cloud.respondBuddyRequest(requestId, decision)
+  );
+  ipcMain.handle("cloud:removeBuddyRequest", (_evt, buddyUserId) => cloud.removeBuddyRequest(buddyUserId));
   ipcMain.handle("cloud:fetchMessages", (_evt, buddyUserId) => cloud.fetchPrivateMessages(buddyUserId));
   ipcMain.handle("cloud:sendMessage", (_evt, buddyUserId, body, kind) => cloud.sendPrivateMessage(buddyUserId, body, kind));
   ipcMain.handle("db:getInfo", () => db.getInfo());

@@ -1219,6 +1219,30 @@
         }
         return window.lcDesktop.cloudFetchLeaderboard();
       },
+      fetchBuddyRequests: async () => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudFetchBuddyRequests) {
+          return { ok: false, requests: [] };
+        }
+        return window.lcDesktop.cloudFetchBuddyRequests();
+      },
+      sendBuddyRequest: async (buddyUserId) => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudSendBuddyRequest) {
+          return { ok: false, message: "Sign in on Windows desktop app to send DM requests." };
+        }
+        return window.lcDesktop.cloudSendBuddyRequest(buddyUserId);
+      },
+      respondBuddyRequest: async (requestId, decision) => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudRespondBuddyRequest) {
+          return { ok: false, message: "Desktop app required." };
+        }
+        return window.lcDesktop.cloudRespondBuddyRequest(requestId, decision);
+      },
+      removeBuddyRequest: async (buddyUserId) => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudRemoveBuddyRequest) {
+          return { ok: false };
+        }
+        return window.lcDesktop.cloudRemoveBuddyRequest(buddyUserId);
+      },
       fetchMessages: async (buddyUserId) => {
         if (!IS_DESKTOP || !window.lcDesktop?.cloudFetchMessages) {
           return { ok: false, messages: [] };

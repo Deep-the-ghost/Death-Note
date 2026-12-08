@@ -124,7 +124,7 @@
     let lcSkipOffset = 0;
     let lbSortBy = "honor_total";
     let lbSelectedId = null;
-    let lbState = { loading: false, fetchedAt: 0, players: [], currentUserId: null, error: "" };
+    let lbState = { loading: false, fetchedAt: 0, players: [], buddyRequests: [], currentUserId: null, error: "" };
     let dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
     let lbFetchToken = 0;
     let dmFetchToken = 0;
@@ -1975,8 +1975,20 @@
       });
     }
 
+    function getPairRequest(meId, buddyId) {
+      if (!meId || !buddyId || meId === buddyId) return null;
+      return (
+        (lbState.buddyRequests || []).find(
+          (r) =>
+            (r.requester_id === meId && r.addressee_id === buddyId) ||
+            (r.requester_id === buddyId && r.addressee_id === meId)
+        ) || null
+      );
+    }
+
     async function loadBuddyMessages(buddyId, sidebarEl, mainEl) {
-      if (!cloud?.fetchMessages || !buddyId || buddyId === lbState.currentUserId) {
+      const pairReq = getPairRequest(lbState.currentUserId, buddyId);
+      if (!cloud?.fetchMessages || !buddyId || buddyId === lbState.currentUserId || pairReq?.status !== "accepted") {
         dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
         return;
       }
@@ -2016,7 +2028,10 @@
         if (alsoPush && cloud.syncNow) {
           await cloud.syncNow();
         }
-        const res = await cloud.fetchLeaderboard();
+        const [res, reqRes] = await Promise.all([
+          cloud.fetchLeaderboard(),
+          cloud.fetchBuddyRequests ? cloud.fetchBuddyRequests() : Promise.resolve({ ok: true, requests: [] }),
+        ]);
         lbState.loading = false;
         lbState.fetchedAt = Date.now();
         if (res?.ok) {
@@ -2028,6 +2043,11 @@
           }
         } else {
           lbState.error = res?.message || "";
+        }
+        if (reqRes?.ok) {
+          lbState.buddyRequests = reqRes.requests || [];
+        } else if (reqRes?.message && !lbState.error) {
+          lbState.error = reqRes.message;
         }
       } catch (err) {
         lbState.loading = false;
@@ -2130,12 +2150,18 @@
         selected && selected.user_id !== lbState.currentUserId
           ? selected
           : players.find((p) => p.user_id !== lbState.currentUserId) || null;
+      const selectedPairReq = selected ? getPairRequest(lbState.currentUserId, selected.user_id) : null;
+      const incomingRequests = (lbState.buddyRequests || []).filter(
+        (r) => r.addressee_id === lbState.currentUserId && r.status === "pending"
+      );
+
       if (
         !skipDmFetch &&
         isDesktop &&
         auth.signedIn &&
         selected &&
         selected.user_id !== lbState.currentUserId &&
+        selectedPairReq?.status === "accepted" &&
         dmState.buddyId !== selected.user_id &&
         !dmState.loading
       ) {
@@ -2169,6 +2195,30 @@
           <span><strong>Equal-Point Honor (100/day):</strong> LeetCode (25) · Study 60m (25) · Health (25) · Goals (25) · 1 Rest Day/wk allowed</span>
           <span class="mono" style="color:var(--accent-2);">All missed days shown openly</span>
         </div>
+
+        ${
+          incomingRequests.length > 0
+            ? `<section class="dm-req-banner">
+                <div class="dm-req-title mono">Incoming Private DM Requests (${incomingRequests.length})</div>
+                <div class="dm-req-list">
+                  ${incomingRequests
+                    .map((r) => {
+                      const reqPlayer = players.find((p) => p.user_id === r.requester_id);
+                      const reqName = reqPlayer?.username || "A Holder";
+                      return `
+                        <div class="dm-req-item">
+                          <span><strong>${esc(reqName)}</strong> wants to message you privately.</span>
+                          <div style="display:flex;gap:6px;">
+                            <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:12px;" data-req-accept="${esc(r.id)}">✓ Accept</button>
+                            <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" data-req-decline="${esc(r.id)}">Decline</button>
+                          </div>
+                        </div>`;
+                    })
+                    .join("")}
+                </div>
+              </section>`
+            : ""
+        }
 
         ${
           me && otherBuddy
@@ -2225,6 +2275,15 @@
                   .map((p, idx) => {
                     const isMe = p.user_id === lbState.currentUserId;
                     const isSel = selected && p.user_id === selected.user_id;
+                    const pReq = !isMe ? getPairRequest(lbState.currentUserId, p.user_id) : null;
+                    const pBadge =
+                      pReq?.status === "accepted"
+                        ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;color:var(--easy);border-color:var(--easy-border);">DM Connected</span>`
+                        : pReq?.status === "pending" && pReq.addressee_id === lbState.currentUserId
+                          ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;color:var(--accent-2);">Request</span>`
+                          : pReq?.status === "pending"
+                            ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;">Pending</span>`
+                            : "";
                     return `
                       <button type="button" class="lb-row ${isSel ? "selected" : ""}" data-lb-pick="${esc(p.user_id)}">
                         <span class="lb-rank-badge">#${idx + 1}</span>
@@ -2232,6 +2291,7 @@
                           <div style="font-weight:700;font-size:13.5px;">
                             ${esc(p.username || "Unnamed Holder")}
                             ${isMe ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;">YOU</span>` : ""}
+                            ${pBadge}
                           </div>
                           <div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(p.honor_rank || "Investigator")} · ${p.streak_days || 0}d streak</div>
                         </div>
@@ -2340,48 +2400,150 @@
                 <div class="cockpit-head" style="flex-wrap:wrap;">
                   <div class="cockpit-title">
                     <span>Private Messages · ${esc(selected.username || "Buddy")}</span>
-                    <span class="horizon-pill" style="font-size:10px;">Only you two</span>
+                    <span class="horizon-pill" style="font-size:10px;">
+                      ${selectedPairReq?.status === "accepted" ? "🔒 Accepted · Only you two" : "🔒 Request Required"}
+                    </span>
                   </div>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                    <button type="button" class="chip" data-dm-quick="nudge" data-dm-text="⚡ Quick nudge — lock in for today!">⚡ Nudge</button>
-                    <button type="button" class="chip" data-dm-quick="respect" data-dm-text="👏 Respect — solid grind today!">👏 Respect</button>
-                    <button type="button" id="dmRefreshBtn" class="chip">↻ Refresh</button>
-                  </div>
+                  ${
+                    selectedPairReq?.status === "accepted"
+                      ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+                          <button type="button" class="chip" data-dm-quick="nudge" data-dm-text="⚡ Quick nudge — lock in for today!">⚡ Nudge</button>
+                          <button type="button" class="chip" data-dm-quick="respect" data-dm-text="👏 Respect — solid grind today!">👏 Respect</button>
+                          <button type="button" id="dmRefreshBtn" class="chip">↻ Refresh</button>
+                          <button type="button" id="dmDisconnectBtn" class="chip danger-hover" title="Revoke DM access">Disconnect</button>
+                        </div>`
+                      : ""
+                  }
                 </div>
                 <div class="cockpit-body">
                   ${
                     dmState.error
-                      ? `<div class="dn-auth-err">${esc(dmState.error)} — Re-run updated supabase/schema.sql in Supabase SQL Editor if private_messages doesn't exist yet.</div>`
+                      ? `<div class="dn-auth-err">${esc(dmState.error)} — Re-run updated supabase/schema.sql in Supabase SQL Editor if buddy_requests/private_messages aren't updated yet.</div>`
                       : ""
                   }
-                  <div id="lbDmFeed" class="dm-feed">
-                    ${
-                      dmState.loading && dmState.messages.length === 0
-                        ? `<div style="font-size:12px;color:var(--text-dim);">Loading encrypted session DMs...</div>`
-                        : dmState.messages.length === 0
-                          ? `<div style="font-size:12px;color:var(--text-dim);">No private messages with ${esc(selected.username || "this buddy")} yet. Send a quick nudge or note below!</div>`
-                          : dmState.messages
-                              .map((m) => {
-                                const mine = m.sender_id === lbState.currentUserId;
-                                const ts = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-                                return `
-                                  <div class="dm-msg ${mine ? "mine" : "theirs"} ${m.kind !== "text" ? "is-ping" : ""}">
-                                    <div class="dm-msg-body">${esc(m.body)}</div>
-                                    <div class="dm-msg-meta mono">${mine ? "You" : esc(selected.username || "Buddy")} · ${esc(ts)}</div>
-                                  </div>`;
-                              })
-                              .join("")
-                    }
-                  </div>
-                  <form id="lbDmForm" style="display:flex;gap:8px;">
-                    <input id="lbDmInput" class="compose-input compose-grow" type="text" maxlength="500" placeholder="Send private message to ${esc(selected.username || "buddy")}..." required />
-                    <button type="submit" class="btn btn-primary" ${dmState.sending ? "disabled" : ""}>Send</button>
-                  </form>
+                  ${
+                    selectedPairReq?.status === "accepted"
+                      ? `<div id="lbDmFeed" class="dm-feed">
+                          ${
+                            dmState.loading && dmState.messages.length === 0
+                              ? `<div style="font-size:12px;color:var(--text-dim);">Loading private messages...</div>`
+                              : dmState.messages.length === 0
+                                ? `<div style="font-size:12px;color:var(--text-dim);">Request accepted! Send a private nudge or message to ${esc(selected.username || "this buddy")} below.</div>`
+                                : dmState.messages
+                                    .map((m) => {
+                                      const mine = m.sender_id === lbState.currentUserId;
+                                      const ts = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+                                      return `
+                                        <div class="dm-msg ${mine ? "mine" : "theirs"} ${m.kind !== "text" ? "is-ping" : ""}">
+                                          <div class="dm-msg-body">${esc(m.body)}</div>
+                                          <div class="dm-msg-meta mono">${mine ? "You" : esc(selected.username || "Buddy")} · ${esc(ts)}</div>
+                                        </div>`;
+                                    })
+                                    .join("")
+                          }
+                        </div>
+                        <form id="lbDmForm" style="display:flex;gap:8px;">
+                          <input id="lbDmInput" class="compose-input compose-grow" type="text" maxlength="500" placeholder="Send private message to ${esc(selected.username || "buddy")}..." required />
+                          <button type="submit" class="btn btn-primary" ${dmState.sending ? "disabled" : ""}>Send</button>
+                        </form>`
+                      : selectedPairReq?.status === "pending" && selectedPairReq.addressee_id === lbState.currentUserId
+                        ? `<div class="dm-gate-box">
+                            <p><strong>${esc(selected.username || "This buddy")}</strong> sent you a private message request.</p>
+                            <p style="font-size:12.5px;color:var(--text-muted);">Accept to unlock 1-on-1 DMs &amp; nudges. Neither side can message until accepted.</p>
+                            <div style="display:flex;gap:8px;margin-top:8px;">
+                              <button type="button" class="btn btn-primary" data-req-accept="${esc(selectedPairReq.id)}">✓ Accept &amp; Unlock DMs</button>
+                              <button type="button" class="btn btn-ghost" data-req-decline="${esc(selectedPairReq.id)}">Decline</button>
+                            </div>
+                          </div>`
+                        : selectedPairReq?.status === "pending" && selectedPairReq.requester_id === lbState.currentUserId
+                          ? `<div class="dm-gate-box">
+                              <p><strong>⏳ Private Message Request Sent</strong></p>
+                              <p style="font-size:12.5px;color:var(--text-muted);">Waiting for <strong>${esc(selected.username || "Buddy")}</strong> to accept. Chat appears only after acceptance.</p>
+                              <button type="button" id="dmCancelReqBtn" class="btn btn-ghost" style="margin-top:8px;">Cancel Request</button>
+                            </div>`
+                          : `<div class="dm-gate-box">
+                              <p><strong>🔒 Messages Locked Until Accepted</strong></p>
+                              <p style="font-size:12.5px;color:var(--text-muted);">
+                                ${selectedPairReq?.status === "declined" ? "Previous request was declined. You can send a new request anytime." : `Not anyone can message randomly — send a request and wait for ${esc(selected.username || "this buddy")} to accept.`}
+                              </p>
+                              <button type="button" id="dmSendReqBtn" class="btn btn-primary" style="margin-top:8px;">Send Message Request</button>
+                            </div>`
+                  }
                 </div>
               </section>`
             : ""
         }
       `;
+
+      const handleReqRespond = async (reqId, decision) => {
+        if (!cloud?.respondBuddyRequest) return;
+        const res = await cloud.respondBuddyRequest(reqId, decision);
+        if (res?.ok && res.requestRow) {
+          lbState.buddyRequests = [
+            res.requestRow,
+            ...(lbState.buddyRequests || []).filter((x) => x.id !== res.requestRow.id),
+          ];
+          dmState.buddyId = null;
+          showToast(decision === "accepted" ? "Request accepted — Private DMs unlocked!" : "Request declined");
+          renderLeaderboard(sidebarEl, mainEl, true);
+        } else {
+          showToast(res?.message || "Failed to update request");
+        }
+      };
+
+      mainEl.querySelectorAll("[data-req-accept]").forEach((btn) => {
+        btn.addEventListener("click", () => handleReqRespond(btn.dataset.reqAccept, "accepted"));
+      });
+      mainEl.querySelectorAll("[data-req-decline]").forEach((btn) => {
+        btn.addEventListener("click", () => handleReqRespond(btn.dataset.reqDecline, "declined"));
+      });
+
+      const sendReqBtn = mainEl.querySelector("#dmSendReqBtn");
+      if (sendReqBtn && selected && cloud?.sendBuddyRequest) {
+        sendReqBtn.addEventListener("click", async () => {
+          sendReqBtn.disabled = true;
+          sendReqBtn.textContent = "Sending...";
+          const res = await cloud.sendBuddyRequest(selected.user_id);
+          if (res?.ok && res.requestRow) {
+            lbState.buddyRequests = [
+              res.requestRow,
+              ...(lbState.buddyRequests || []).filter((x) => x.id !== res.requestRow.id),
+            ];
+            showToast(res.message || "Private message request sent!");
+            renderLeaderboard(sidebarEl, mainEl, true);
+          } else {
+            dmState.error = res?.message || "Failed to send request";
+            renderLeaderboard(sidebarEl, mainEl, true, true);
+          }
+        });
+      }
+
+      const cancelOrDisconnect = async () => {
+        if (!selected || !cloud?.removeBuddyRequest) return;
+        const res = await cloud.removeBuddyRequest(selected.user_id);
+        if (res?.ok) {
+          lbState.buddyRequests = (lbState.buddyRequests || []).filter(
+            (r) =>
+              !(
+                (r.requester_id === lbState.currentUserId && r.addressee_id === selected.user_id) ||
+                (r.requester_id === selected.user_id && r.addressee_id === lbState.currentUserId)
+              )
+          );
+          dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
+          showToast("Connection updated");
+          renderLeaderboard(sidebarEl, mainEl, true, true);
+        }
+      };
+      const cancelBtn = mainEl.querySelector("#dmCancelReqBtn");
+      if (cancelBtn) cancelBtn.addEventListener("click", cancelOrDisconnect);
+      const discBtn = mainEl.querySelector("#dmDisconnectBtn");
+      if (discBtn) {
+        discBtn.addEventListener("click", () => {
+          if (confirm(`Disconnect Private DMs with ${selected.username || "this buddy"}?`)) {
+            cancelOrDisconnect();
+          }
+        });
+      }
 
       const refreshBtn = mainEl.querySelector("#lbRefreshBtn");
       if (refreshBtn) {

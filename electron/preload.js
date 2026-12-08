@@ -38,6 +38,11 @@ contextBridge.exposeInMainWorld("lcDesktop", {
   cloudSignOut: () => ipcRenderer.invoke("cloud:signOut"),
   cloudSyncNow: () => ipcRenderer.invoke("cloud:syncNow"),
   cloudFetchLeaderboard: () => ipcRenderer.invoke("cloud:fetchLeaderboard"),
+  cloudFetchBuddyRequests: () => ipcRenderer.invoke("cloud:fetchBuddyRequests"),
+  cloudSendBuddyRequest: (buddyUserId) => ipcRenderer.invoke("cloud:sendBuddyRequest", buddyUserId),
+  cloudRespondBuddyRequest: (requestId, decision) =>
+    ipcRenderer.invoke("cloud:respondBuddyRequest", requestId, decision),
+  cloudRemoveBuddyRequest: (buddyUserId) => ipcRenderer.invoke("cloud:removeBuddyRequest", buddyUserId),
   cloudFetchMessages: (buddyUserId) => ipcRenderer.invoke("cloud:fetchMessages", buddyUserId),
   cloudSendMessage: (buddyUserId, body, kind) => ipcRenderer.invoke("cloud:sendMessage", buddyUserId, body, kind),
   getAppVersion: () => ipcRenderer.invoke("app:getVersion"),

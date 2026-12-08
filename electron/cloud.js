@@ -521,6 +521,118 @@ class CloudManager {
     };
   }
 
+  async fetchBuddyRequests() {
+    const auth = await this.getAuthStatus();
+    if (!auth.signedIn) {
+      return { ok: false, requests: [] };
+    }
+    const me = auth.user.id;
+    try {
+      const { data, error } = await this.supabase
+        .from("buddy_requests")
+        .select("id, requester_id, addressee_id, status, created_at, updated_at")
+        .or(`requester_id.eq.${me},addressee_id.eq.${me}`)
+        .order("updated_at", { ascending: false });
+      if (error) {
+        return { ok: false, message: error.message, requests: [] };
+      }
+      return { ok: true, currentUserId: me, requests: data || [] };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Failed to load requests", requests: [] };
+    }
+  }
+
+  async sendBuddyRequest(buddyUserId) {
+    const auth = await this.getAuthStatus();
+    if (!auth.signedIn) {
+      return { ok: false, message: "Sign in first to send a DM request." };
+    }
+    const me = auth.user.id;
+    const target = String(buddyUserId || "").trim();
+    if (!target || target === me) {
+      return { ok: false, message: "Invalid recipient." };
+    }
+    try {
+      const { data: existing } = await this.supabase
+        .from("buddy_requests")
+        .select("id, requester_id, addressee_id, status")
+        .or(`and(requester_id.eq.${me},addressee_id.eq.${target}),and(requester_id.eq.${target},addressee_id.eq.${me})`)
+        .maybeSingle();
+
+      if (existing) {
+        if (existing.status === "accepted") {
+          return { ok: true, requestRow: existing, message: "Already connected." };
+        }
+        if (existing.status === "pending") {
+          return { ok: true, requestRow: existing, message: "Request already pending." };
+        }
+        if (existing.status === "declined") {
+          await this.supabase.from("buddy_requests").delete().eq("id", existing.id);
+        }
+      }
+
+      const { data, error } = await this.supabase
+        .from("buddy_requests")
+        .insert({
+          requester_id: me,
+          addressee_id: target,
+          status: "pending",
+        })
+        .select("id, requester_id, addressee_id, status, created_at, updated_at")
+        .single();
+      if (error) {
+        return { ok: false, message: error.message };
+      }
+      return { ok: true, requestRow: data };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Could not send request" };
+    }
+  }
+
+  async respondBuddyRequest(requestId, decision) {
+    const auth = await this.getAuthStatus();
+    if (!auth.signedIn) {
+      return { ok: false, message: "Sign in required." };
+    }
+    const cleanDecision = decision === "accepted" ? "accepted" : "declined";
+    try {
+      const { data, error } = await this.supabase
+        .from("buddy_requests")
+        .update({ status: cleanDecision, updated_at: new Date().toISOString() })
+        .eq("id", String(requestId))
+        .eq("addressee_id", auth.user.id)
+        .select("id, requester_id, addressee_id, status, created_at, updated_at")
+        .single();
+      if (error) {
+        return { ok: false, message: error.message };
+      }
+      return { ok: true, requestRow: data };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Could not update request" };
+    }
+  }
+
+  async removeBuddyRequest(buddyUserId) {
+    const auth = await this.getAuthStatus();
+    if (!auth.signedIn || !buddyUserId) {
+      return { ok: false };
+    }
+    const me = auth.user.id;
+    const buddy = String(buddyUserId).trim();
+    try {
+      const { error } = await this.supabase
+        .from("buddy_requests")
+        .delete()
+        .or(`and(requester_id.eq.${me},addressee_id.eq.${buddy}),and(requester_id.eq.${buddy},addressee_id.eq.${me})`);
+      if (error) {
+        return { ok: false, message: error.message };
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Failed to remove connection" };
+    }
+  }
+
   async fetchPrivateMessages(buddyUserId) {
     const auth = await this.getAuthStatus();
     if (!auth.signedIn || !buddyUserId) {
