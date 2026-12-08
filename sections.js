@@ -2025,7 +2025,7 @@
           </div>
           <div class="empty-state">
             <p><strong>Cloud Leaderboard is active inside the Death Note desktop app.</strong></p>
-            <p>Launch Death Note on Windows and sign in with Google or Gmail to sync stats and view buddy profiles.</p>
+            <p>Launch Death Note on Windows and sign in with your email and password to sync stats and view buddy profiles.</p>
           </div>
         `;
         return;
@@ -2037,7 +2037,7 @@
             <h1 class="view-title">Task Force · Leaderboard</h1>
           </div>
           <div class="empty-state">
-            <p><strong>Sign in with Google or Gmail to join the Honor Standings.</strong></p>
+            <p><strong>Sign in with Email &amp; Password to join the Honor Standings.</strong></p>
             <p>Track Study Hours, LeetCode, Health Targets, and Missed Days transparently alongside your buddies.</p>
             <button id="lbSignInBtn" type="button" class="btn btn-primary" style="margin-top:10px;">Sign In / Connect Cloud</button>
           </div>

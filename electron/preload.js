@@ -28,7 +28,6 @@ contextBridge.exposeInMainWorld("lcDesktop", {
   backupNow: () => ipcRenderer.invoke("db:backupNow"),
   openBackupsFolder: () => ipcRenderer.invoke("app:openBackupsFolder"),
   cloudGetAuth: () => ipcRenderer.invoke("cloud:getAuth"),
-  cloudSignInGoogle: () => ipcRenderer.invoke("cloud:signInGoogle"),
   cloudSignInEmail: (email, password) => ipcRenderer.invoke("cloud:signInEmail", email, password),
   cloudSignUpEmail: (email, password) => ipcRenderer.invoke("cloud:signUpEmail", email, password),
   cloudSignOut: () => ipcRenderer.invoke("cloud:signOut"),

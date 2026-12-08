@@ -162,17 +162,6 @@ function registerIpc() {
 
   // Cloud Auth, Sync & Leaderboard IPC
   ipcMain.handle("cloud:getAuth", () => cloud.getAuthStatus());
-  ipcMain.handle("cloud:signInGoogle", () =>
-    cloud.signInWithGoogle(
-      (url) => shell.openExternal(url),
-      () => {
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          if (mainWindow.isMinimized()) mainWindow.restore();
-          mainWindow.focus();
-        }
-      }
-    )
-  );
   ipcMain.handle("cloud:signInEmail", (_evt, email, password) => cloud.signInWithEmail(email, password));
   ipcMain.handle("cloud:signUpEmail", (_evt, email, password) => cloud.signUpWithEmail(email, password));
   ipcMain.handle("cloud:signOut", () => cloud.signOut());

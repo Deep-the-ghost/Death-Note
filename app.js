@@ -202,7 +202,6 @@
   const els = {
     introOverlay: document.getElementById("introOverlay"),
     introAuthBox: document.getElementById("introAuthBox"),
-    googleLoginBtn: document.getElementById("googleLoginBtn"),
     emailAuthForm: document.getElementById("emailAuthForm"),
     authEmailInput: document.getElementById("authEmailInput"),
     authPassInput: document.getElementById("authPassInput"),
@@ -1404,22 +1403,6 @@
     closeIntroSplash();
     showToast(`Welcome, ${val}`);
   });
-
-  if (els.googleLoginBtn) {
-    els.googleLoginBtn.addEventListener("click", async () => {
-      if (!IS_DESKTOP || !window.lcDesktop?.cloudSignInGoogle) return;
-      els.googleLoginBtn.disabled = true;
-      els.googleLoginBtn.querySelector("span").textContent = "Complete login in browser...";
-      if (els.authErrorMsg) els.authErrorMsg.hidden = true;
-      try {
-        const res = await window.lcDesktop.cloudSignInGoogle();
-        await handleCloudAuthResult(res);
-      } finally {
-        els.googleLoginBtn.disabled = false;
-        els.googleLoginBtn.querySelector("span").textContent = "Continue with Google";
-      }
-    });
-  }
 
   if (els.emailAuthForm) {
     els.emailAuthForm.addEventListener("submit", async (e) => {

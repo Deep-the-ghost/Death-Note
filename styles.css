@@ -2457,36 +2457,6 @@ html, body {
   margin-top: 6px;
 }
 
-.dn-google-btn {
-  width: 100%;
-  background: #f5f3ef;
-  color: #141418;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  font-weight: 600;
-  padding: 10px 14px;
-}
-
-.dn-google-btn:hover {
-  background: #ffffff;
-}
-
-.dn-auth-sep {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 11px;
-  color: var(--text-dim);
-}
-
-.dn-auth-sep::before,
-.dn-auth-sep::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: rgba(232, 222, 200, 0.14);
-}
-
 .dn-email-form {
   width: 100%;
   display: flex;

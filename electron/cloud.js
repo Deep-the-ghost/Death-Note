@@ -1,13 +1,10 @@
 const fs = require("fs");
-const http = require("http");
 const path = require("path");
 const vm = require("vm");
 const { createClient } = require("@supabase/supabase-js");
 
 const SUPABASE_URL = "https://rjimwsgvpfjjzcrbjeiv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_g7_0TwLCPyZwJ6dxTe_pfA_yIUNu9D1";
-const OAUTH_PORT = 54321;
-const OAUTH_REDIRECT_URL = `http://127.0.0.1:${OAUTH_PORT}/callback`;
 
 function localIsoOffset(daysDelta = 0) {
   const d = new Date();
@@ -361,128 +358,6 @@ class CloudManager {
     }
     await this.supabase.auth.signOut();
     return { ok: true };
-  }
-
-  async signInWithGoogle(openExternal, onFocusWindow) {
-    if (this.oauthServer) {
-      try {
-        this.oauthServer.close();
-      } catch {}
-      this.oauthServer = null;
-    }
-
-    const { data, error } = await this.supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: OAUTH_REDIRECT_URL,
-        skipBrowserRedirect: true,
-        queryParams: {
-          access_type: "offline",
-          prompt: "select_account",
-        },
-      },
-    });
-    if (error || !data?.url) {
-      return { ok: false, message: error?.message || "Failed to initialize Google sign-in." };
-    }
-
-    return new Promise((resolve) => {
-      let settled = false;
-      const finish = (payload) => {
-        if (settled) return;
-        settled = true;
-        if (this.oauthServer) {
-          try {
-            this.oauthServer.close();
-          } catch {}
-          this.oauthServer = null;
-        }
-        if (typeof onFocusWindow === "function") onFocusWindow();
-        resolve(payload);
-      };
-
-      const server = http.createServer(async (req, res) => {
-        try {
-          const reqUrl = new URL(req.url || "/", `http://127.0.0.1:${OAUTH_PORT}`);
-          if (reqUrl.pathname !== "/callback") {
-            res.writeHead(404);
-            res.end("Not found");
-            return;
-          }
-
-          const errDesc = reqUrl.searchParams.get("error_description") || reqUrl.searchParams.get("error");
-          const code = reqUrl.searchParams.get("code");
-
-          if (errDesc) {
-            res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(this._callbackHtml("Sign-in canceled", errDesc, false));
-            finish({ ok: false, message: errDesc });
-            return;
-          }
-
-          if (!code) {
-            res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(
-              this._callbackHtml(
-                "Missing Authorization Code",
-                "Check Redirect URI http://127.0.0.1:54321/callback in Supabase Auth URL Configuration.",
-                false
-              )
-            );
-            finish({ ok: false, message: "No authorization code received." });
-            return;
-          }
-
-          const { data: exData, error: exErr } = await this.supabase.auth.exchangeCodeForSession(code);
-          if (exErr || !exData?.user) {
-            res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(this._callbackHtml("Authentication Error", exErr?.message || "Exchange failed", false));
-            finish({ ok: false, message: exErr?.message || "OAuth exchange failed" });
-            return;
-          }
-
-          const syncRes = await this.reconcileOnLogin(exData.user);
-          res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-          res.end(
-            this._callbackHtml(
-              "Notebook Bound",
-              "Google authentication succeeded. You can close this browser tab and return to Death Note.",
-              true
-            )
-          );
-          finish({
-            ok: true,
-            user: { id: exData.user.id, email: exData.user.email || "" },
-            ...syncRes,
-          });
-        } catch (err) {
-          finish({ ok: false, message: err?.message || "Callback error" });
-        }
-      });
-
-      this.oauthServer = server;
-      server.on("error", (err) => {
-        finish({ ok: false, message: `OAuth listener error (${err.code || err.message})` });
-      });
-      server.listen(OAUTH_PORT, "127.0.0.1", () => {
-        openExternal(data.url);
-      });
-
-      setTimeout(() => {
-        finish({ ok: false, message: "Google sign-in timed out after 3 minutes." });
-      }, 180000);
-    });
-  }
-
-  _callbackHtml(title, detail, success) {
-    const accent = success ? "#b91c1c" : "#df5454";
-    return `<!doctype html><html><body style="background:#050508;color:#eae2d2;font-family:system-ui,sans-serif;display:grid;place-items:center;height:100vh;margin:0;">
-      <div style="max-width:440px;padding:32px;background:#0d0c12;border:1px solid ${accent};border-radius:10px;text-align:center;">
-        <div style="font-size:12px;letter-spacing:0.15em;color:#dcc7a1;margin-bottom:8px;">DEATH NOTE</div>
-        <h2 style="margin:0 0 10px;">${title}</h2>
-        <p style="color:#9c9282;font-size:14px;line-height:1.5;">${detail}</p>
-      </div>
-    </body></html>`;
   }
 
   _hasMeaningfulData(state) {
