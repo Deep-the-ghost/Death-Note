@@ -7,10 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=13" />
-  <script defer src="data.js?v=13"></script>
-  <script defer src="sections.js?v=13"></script>
-  <script defer src="app.js?v=13"></script>
+  <link rel="stylesheet" href="styles.css?v=14" />
+  <script defer src="data.js?v=14"></script>
+  <script defer src="sections.js?v=14"></script>
+  <script defer src="app.js?v=14"></script>
 </head>
 <body>
   <!-- Death Note Startup Cover Splash -->
@@ -150,7 +150,7 @@
             </div>
             <div class="ring-stats">
               <div class="stat-big">
-                <span id="solvedCount">0</span><span class="stat-denom"> / 450</span>
+                <span id="solvedCount">0</span><span id="trackTotalDenom" class="stat-denom"> / 450</span>
               </div>
               <div class="stat-sub"><span id="remainingCount">450</span> unmarked</div>
               <div class="stat-review">
@@ -277,6 +277,11 @@
           </div>
 
           <div class="filter-right">
+            <div class="filter-group" role="group" aria-label="Question Set">
+              <button class="chip" data-track="250" type="button" title="Curated Core 250 essential problems">Core 250</button>
+              <button class="chip active" data-track="450" type="button" title="Complete 450 problem set">Full 450</button>
+            </div>
+
             <div class="filter-group" role="group" aria-label="Difficulty Filter">
               <button class="chip active" data-diff="all">Any Tier</button>
               <button class="chip" data-diff="Easy">Easy</button>

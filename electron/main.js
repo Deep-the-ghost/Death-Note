@@ -128,6 +128,10 @@ function registerIpc() {
     db.setUiPref("theme", String(theme || "deathnote").trim());
     return db.getState();
   });
+  ipcMain.handle("db:setQuestionTrack", (_evt, track) => {
+    db.setUiPref("questionTrack", track === "250" ? "250" : "450");
+    return db.getState();
+  });
   ipcMain.handle("db:setDailyLcQuota", (_evt, quota) => {
     db.setUiPref("dailyLcQuota", Math.max(1, Math.min(10, Number(quota) || 2)));
     return db.getState();

@@ -178,28 +178,11 @@ class TrackerDatabase {
   }
 
   _findSeedJsonPath() {
-    const candidates = [
-      this.externalLatestJson,
-      path.join(this.appDir, "progress.json"),
-      this.resourcesDir ? path.join(this.resourcesDir, "progress.json") : null,
-      path.join("C:\\Users\\DELL\\.gemini\\antigravity\\scratch\\leetcode-tracker", "progress.json"),
-    ].filter(Boolean);
-    return candidates.find((p) => fs.existsSync(p)) || null;
+    return fs.existsSync(this.externalLatestJson) ? this.externalLatestJson : null;
   }
 
   _loadBaselineFromDataJs() {
-    const dataPath = path.join(this.appDir, "data.js");
-    if (!fs.existsSync(dataPath)) return { solved: {}, review: {}, notes: {}, collapsedTopics: {} };
-    const raw = fs.readFileSync(dataPath, "utf-8");
-    const prefix = "window.LEETCODE_DATA = ";
-    if (!raw.startsWith(prefix)) return { solved: {}, review: {}, notes: {}, collapsedTopics: {} };
-    const payload = raw.slice(prefix.length).trim().replace(/;$/, "");
-    const parsed = JSON.parse(payload);
-    const solved = {};
-    for (const p of parsed.problems || []) {
-      if (p.initialSolved) solved[String(p.id)] = "pre-existing";
-    }
-    return { solved, review: {}, notes: {}, collapsedTopics: {} };
+    return { solved: {}, review: {}, notes: {}, collapsedTopics: {} };
   }
 
   _seedInitialData() {
@@ -216,7 +199,7 @@ class TrackerDatabase {
       seed = this._loadBaselineFromDataJs();
     }
     this._applyFullState(seed);
-    this._setMeta("migrated_from", seedPath || "data.js");
+    this._setMeta("migrated_from", seedPath || "fresh-install");
     this._setMeta("created_at", new Date().toISOString());
   }
 
@@ -362,6 +345,8 @@ class TrackerDatabase {
     const collapsedTopics = this.getUiPref("collapsedTopics", {}) || {};
     const username = this.getUiPref("username", "") || "";
     const theme = this.getUiPref("theme", "deathnote") || "deathnote";
+    const rawTrack = this.getUiPref("questionTrack", "450");
+    const questionTrack = rawTrack === "250" ? "250" : "450";
     const dailyLcQuota = Number(this.getUiPref("dailyLcQuota", 2)) || 2;
     const healthConfig = {
       ...DEFAULT_HEALTH_CONFIG,
@@ -459,6 +444,7 @@ class TrackerDatabase {
       collapsedTopics,
       username,
       theme,
+      questionTrack,
       dailyLcQuota,
       healthConfig,
       healthLogs,
@@ -537,6 +523,13 @@ class TrackerDatabase {
         this.db.run(
           `INSERT INTO ui_prefs (key, value) VALUES ('theme', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
           [JSON.stringify(rawState.theme.trim())]
+        );
+      }
+
+      if (rawState?.questionTrack === "250" || rawState?.questionTrack === "450") {
+        this.db.run(
+          `INSERT INTO ui_prefs (key, value) VALUES ('questionTrack', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [JSON.stringify(rawState.questionTrack)]
         );
       }
 

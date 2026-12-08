@@ -8,19 +8,14 @@
   const problemMap = new Map(problems.map((p) => [p.id, p]));
 
   function buildInitialState() {
-    const solved = {};
-    problems.forEach((p) => {
-      if (p.initialSolved) {
-        solved[String(p.id)] = "pre-existing";
-      }
-    });
     return {
-      solved,
+      solved: {},
       review: {},
       notes: {},
       collapsedTopics: {},
       username: "",
       theme: "deathnote",
+      questionTrack: "450",
       dailyLcQuota: 2,
       healthConfig: {
         mealsTarget: 2,
@@ -64,6 +59,7 @@
         parsed && typeof parsed.theme === "string" && parsed.theme.trim()
           ? parsed.theme.trim()
           : "deathnote",
+      questionTrack: parsed?.questionTrack === "250" ? "250" : "450",
       dailyLcQuota: Number.isFinite(qRaw) && qRaw >= 1 && qRaw <= 5 ? Math.round(qRaw) : 2,
       healthConfig: {
         mealsTarget: Number(rawCfg.mealsTarget) > 0 ? Number(rawCfg.mealsTarget) : 2,
@@ -224,6 +220,7 @@
     overallRingBar: document.getElementById("overallRingBar"),
     overallPct: document.getElementById("overallPct"),
     solvedCount: document.getElementById("solvedCount"),
+    trackTotalDenom: document.getElementById("trackTotalDenom"),
     remainingCount: document.getElementById("remainingCount"),
     reviewCount: document.getElementById("reviewCount"),
     easyStats: document.getElementById("easyStats"),
@@ -458,9 +455,39 @@
     return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
   }
 
+  function getTrackProblems() {
+    return state.questionTrack === "250" ? problems.filter((p) => p.core250) : problems;
+  }
+
+  async function setQuestionTrack(nextTrack) {
+    const clean = nextTrack === "250" ? "250" : "450";
+    if (state.questionTrack === clean) return;
+    state.questionTrack = clean;
+    saveLocalMirror();
+    renderAll();
+    showToast(`Question Set · ${clean === "250" ? "Core 250" : "Full 450"}`);
+    if (IS_DESKTOP && window.lcDesktop?.setQuestionTrack) {
+      try {
+        const updated = await window.lcDesktop.setQuestionTrack(clean);
+        if (updated) {
+          state = normalizeState(updated, state.username);
+          saveLocalMirror();
+        }
+      } catch {}
+    } else if (IS_HTTP) {
+      try {
+        await apiRequest("/api/ui", {
+          method: "PATCH",
+          body: JSON.stringify({ questionTrack: clean }),
+        });
+      } catch {}
+    }
+  }
+
   function renderSectionBadges() {
     const today = todayStr();
-    const lcDone = problems.filter((p) => Boolean(state.solved[String(p.id)])).length;
+    const trackList = getTrackProblems();
+    const lcDone = trackList.filter((p) => Boolean(state.solved[String(p.id)])).length;
     const dailyAlive = (state.dailyTasks || []).filter((t) => !t.done).length;
     const dailyDone = (state.dailyTasks || []).filter((t) => t.done).length;
     const ltOpen = (state.longTermGoals || []).filter((g) => !g.done).length;
@@ -487,14 +514,14 @@
 
     const totalDone = lcDone + dailyDone + ltDone + pTasksDone;
     const totalAll =
-      problems.length +
+      trackList.length +
       (state.dailyTasks || []).length +
       (state.longTermGoals || []).length +
       (state.projectTasks || []).length;
 
     els.secBadgeToday.textContent = fmtStudyShort(todayStudySec);
     els.secBadgeDash.textContent = `${totalAll ? Math.round((totalDone / totalAll) * 100) : 0}%`;
-    els.secBadgeLeetcode.textContent = `${lcDone}/${problems.length}`;
+    els.secBadgeLeetcode.textContent = `${lcDone}/${trackList.length}`;
     els.secBadgeDaily.textContent = String(dailyAlive);
     els.secBadgeLongterm.textContent = String(ltOpen);
     els.secBadgeHealth.textContent = `${hMet}/${hTotal}`;
@@ -691,6 +718,7 @@
     isHttp: IS_HTTP,
     renderBadges: renderSectionBadges,
     refreshHeaderStats: renderDashboard,
+    setQuestionTrack,
     toggleSolved,
     openNotesDrawer,
     timer: timerController,
@@ -801,31 +829,37 @@
     }
   }
 
-  function getRankTitle(solvedTotal) {
-    if (solvedTotal >= 450) return "Shinigami";
-    if (solvedTotal >= 350) return "Successor";
-    if (solvedTotal >= 225) return "L's Equal";
-    if (solvedTotal >= 100) return "Task Force";
+  function getRankTitle(solvedTotal, trackTotal) {
+    const pct = trackTotal ? solvedTotal / trackTotal : 0;
+    if (pct >= 1) return "Shinigami";
+    if (pct >= 0.78) return "Successor";
+    if (pct >= 0.5) return "L's Equal";
+    if (pct >= 0.22) return "Task Force";
     return "Investigator";
   }
 
   function renderDashboard() {
-    const total = problems.length;
-    const solvedTotal = problems.filter((p) => isSolved(p.id)).length;
-    const pct = Math.round((solvedTotal / total) * 100);
+    const trackList = getTrackProblems();
+    const total = trackList.length;
+    const solvedTotal = trackList.filter((p) => isSolved(p.id)).length;
+    const pct = total ? Math.round((solvedTotal / total) * 100) : 0;
     const circumference = 263.89;
 
     renderOwnerName();
     renderSectionBadges();
-    els.overallRingBar.style.strokeDashoffset = String(circumference * (1 - solvedTotal / total));
+    document.querySelectorAll("[data-track]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.track === state.questionTrack);
+    });
+    if (els.trackTotalDenom) els.trackTotalDenom.textContent = ` / ${total}`;
+    els.overallRingBar.style.strokeDashoffset = String(circumference * (1 - (total ? solvedTotal / total : 0)));
     els.overallPct.textContent = `${pct}%`;
     els.solvedCount.textContent = String(solvedTotal);
     els.remainingCount.textContent = String(total - solvedTotal);
-    els.reviewCount.textContent = String(Object.keys(state.review).length);
-    els.rankBadge.textContent = `Rank: ${getRankTitle(solvedTotal)}`;
+    els.reviewCount.textContent = String(trackList.filter((p) => Boolean(state.review[String(p.id)])).length);
+    els.rankBadge.textContent = `Rank: ${getRankTitle(solvedTotal, total)}`;
 
     ["Easy", "Medium", "Hard"].forEach((diff) => {
-      const subset = problems.filter((p) => p.difficulty === diff);
+      const subset = trackList.filter((p) => p.difficulty === diff);
       const done = subset.filter((p) => isSolved(p.id)).length;
       const ratio = subset.length ? (done / subset.length) * 100 : 0;
       const key = diff.toLowerCase();
@@ -864,7 +898,7 @@
     ];
     let suggested = topics[0];
     for (const tid of priorityOrder) {
-      const hasTodo = problems.some((p) => p.topicId === tid && !isSolved(p.id));
+      const hasTodo = trackList.some((p) => p.topicId === tid && !isSolved(p.id));
       if (hasTodo) {
         suggested = topics.find((t) => t.id === tid);
         break;
@@ -878,26 +912,27 @@
 
   function renderTopicNav() {
     let completedTopics = 0;
-    const totalSolved = problems.filter((p) => isSolved(p.id)).length;
+    const trackList = getTrackProblems();
+    const totalSolved = trackList.filter((p) => isSolved(p.id)).length;
 
     const allBtn = `
       <button class="topic-item ${activeTopicId === "all" ? "active" : ""}" data-topic="all">
         <div class="topic-item-top">
           <span class="topic-item-name">All Chapters</span>
-          <span class="topic-item-count">${totalSolved}/${problems.length}</span>
+          <span class="topic-item-count">${totalSolved}/${trackList.length}</span>
         </div>
         <div class="topic-mini-bar">
-          <div class="topic-mini-fill ${totalSolved === problems.length ? "complete" : ""}" style="width: ${(totalSolved / problems.length) * 100}%"></div>
+          <div class="topic-mini-fill ${totalSolved === trackList.length ? "complete" : ""}" style="width: ${trackList.length ? (totalSolved / trackList.length) * 100 : 0}%"></div>
         </div>
       </button>
     `;
 
     const itemsHtml = topics
       .map((t) => {
-        const list = problems.filter((p) => p.topicId === t.id);
+        const list = trackList.filter((p) => p.topicId === t.id);
         const done = list.filter((p) => isSolved(p.id)).length;
-        if (done === list.length) completedTopics++;
-        const pct = (done / list.length) * 100;
+        if (list.length && done === list.length) completedTopics++;
+        const pct = list.length ? (done / list.length) * 100 : 0;
         return `
           <button class="topic-item ${activeTopicId === t.id ? "active" : ""}" data-topic="${t.id}">
             <div class="topic-item-top">
@@ -918,9 +953,8 @@
 
   function getFilteredProblems() {
     const q = searchQuery.trim().toLowerCase();
-    const diffRank = { Easy: 1, Medium: 2, Hard: 3 };
 
-    let list = problems.filter((p) => {
+    let list = getTrackProblems().filter((p) => {
       if (activeTopicId !== "all" && p.topicId !== activeTopicId) return false;
       if (diffFilter !== "all" && p.difficulty !== diffFilter) return false;
       if (statusFilter === "solved" && !isSolved(p.id)) return false;
@@ -1278,6 +1312,12 @@
     });
   });
 
+  document.querySelectorAll("[data-track]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setQuestionTrack(btn.dataset.track);
+    });
+  });
+
   els.sortSelect.addEventListener("change", (e) => {
     sortMode = e.target.value;
     renderProblems();
@@ -1397,7 +1437,7 @@
   });
 
   els.resetBtn.addEventListener("click", async () => {
-    if (!confirm("Reset LeetCode progress to your initial 99 solved problems and clear LeetCode notes? (A backup will be saved first.)")) {
+    if (!confirm("Reset LeetCode progress to 0 and clear LeetCode notes? (A backup will be saved first.)")) {
       return;
     }
     try {

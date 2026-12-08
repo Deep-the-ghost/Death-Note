@@ -43,12 +43,6 @@
       "*.js",
       "package.json"
     ],
-    "extraResources": [
-      {
-        "from": "progress.json",
-        "to": "progress.json"
-      }
-    ],
     "win": {
       "target": [
         "nsis",

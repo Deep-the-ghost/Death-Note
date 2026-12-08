@@ -51,6 +51,7 @@ def build_default_state() -> dict:
         "collapsedTopics": {},
         "username": "",
         "theme": "deathnote",
+        "questionTrack": "450",
         "dailyLcQuota": 2,
         "healthConfig": dict(DEFAULT_HEALTH_CONFIG),
         "healthLogs": {},
@@ -96,6 +97,7 @@ def normalize_state(raw: dict) -> dict:
 
     username = str(raw.get("username", "") or "").strip()
     theme = str(raw.get("theme", "deathnote") or "deathnote").strip() or "deathnote"
+    question_track = "250" if raw.get("questionTrack") == "250" else "450"
     try:
         quota = int(raw.get("dailyLcQuota", 2))
     except (TypeError, ValueError):
@@ -145,6 +147,7 @@ def normalize_state(raw: dict) -> dict:
         "collapsedTopics": collapsed,
         "username": username,
         "theme": theme,
+        "questionTrack": question_track,
         "dailyLcQuota": quota,
         "healthConfig": health_config,
         "healthLogs": health_logs,
@@ -265,6 +268,7 @@ class TrackerHandler(BaseHTTPRequestHandler):
             for keep_key in (
                 "username",
                 "theme",
+                "questionTrack",
                 "dailyLcQuota",
                 "healthConfig",
                 "healthLogs",
@@ -346,6 +350,8 @@ class TrackerHandler(BaseHTTPRequestHandler):
                     state["username"] = body["username"].strip()
                 if "theme" in body and isinstance(body.get("theme"), str):
                     state["theme"] = body["theme"].strip() or "deathnote"
+                if "questionTrack" in body:
+                    state["questionTrack"] = "250" if body.get("questionTrack") == "250" else "450"
                 if "dailyLcQuota" in body:
                     state["dailyLcQuota"] = max(1, min(5, int(body.get("dailyLcQuota") or 2)))
                 if isinstance(body.get("healthConfig"), dict):

@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld("lcDesktop", {
   setCollapsedTopics: (collapsedTopics) => ipcRenderer.invoke("db:setCollapsedTopics", collapsedTopics),
   setUsername: (username) => ipcRenderer.invoke("db:setUsername", username),
   setTheme: (theme) => ipcRenderer.invoke("db:setTheme", theme),
+  setQuestionTrack: (track) => ipcRenderer.invoke("db:setQuestionTrack", track),
   setDailyLcQuota: (quota) => ipcRenderer.invoke("db:setDailyLcQuota", quota),
   upsertDailyTask: (task) => ipcRenderer.invoke("db:upsertDailyTask", task),
   deleteDailyTask: (id) => ipcRenderer.invoke("db:deleteDailyTask", id),

@@ -74,7 +74,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 1920,
@@ -84,7 +85,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 2
+      "order": 2,
+      "core250": false
     },
     {
       "id": 1480,
@@ -94,7 +96,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 1431,
@@ -104,7 +107,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 4
+      "order": 4,
+      "core250": false
     },
     {
       "id": 1672,
@@ -114,7 +118,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 5
+      "order": 5,
+      "core250": false
     },
     {
       "id": 1470,
@@ -124,7 +129,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 6
+      "order": 6,
+      "core250": false
     },
     {
       "id": 2011,
@@ -134,7 +140,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 7
+      "order": 7,
+      "core250": false
     },
     {
       "id": 485,
@@ -144,7 +151,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 747,
@@ -154,7 +162,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 9
+      "order": 9,
+      "core250": false
     },
     {
       "id": 1299,
@@ -164,7 +173,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 10
+      "order": 10,
+      "core250": false
     },
     {
       "id": 941,
@@ -174,7 +184,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 11
+      "order": 11,
+      "core250": false
     },
     {
       "id": 830,
@@ -184,7 +195,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 12
+      "order": 12,
+      "core250": false
     },
     {
       "id": 217,
@@ -194,7 +206,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 242,
@@ -204,7 +217,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 14
+      "order": 14,
+      "core250": true
     },
     {
       "id": 1,
@@ -214,7 +228,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 15
+      "order": 15,
+      "core250": true
     },
     {
       "id": 169,
@@ -224,7 +239,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 16
+      "order": 16,
+      "core250": true
     },
     {
       "id": 387,
@@ -234,7 +250,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 17
+      "order": 17,
+      "core250": false
     },
     {
       "id": 383,
@@ -244,7 +261,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 389,
@@ -254,7 +272,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 19
+      "order": 19,
+      "core250": false
     },
     {
       "id": 205,
@@ -264,7 +283,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 20
+      "order": 20,
+      "core250": true
     },
     {
       "id": 290,
@@ -274,7 +294,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 21
+      "order": 21,
+      "core250": false
     },
     {
       "id": 1207,
@@ -284,7 +305,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 22
+      "order": 22,
+      "core250": false
     },
     {
       "id": 1002,
@@ -294,7 +316,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 23
+      "order": 23,
+      "core250": false
     },
     {
       "id": 599,
@@ -304,7 +327,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 884,
@@ -314,7 +338,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 25
+      "order": 25,
+      "core250": false
     },
     {
       "id": 1346,
@@ -324,7 +349,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 26
+      "order": 26,
+      "core250": false
     },
     {
       "id": 645,
@@ -334,7 +360,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 27
+      "order": 27,
+      "core250": false
     },
     {
       "id": 594,
@@ -344,7 +371,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 28
+      "order": 28,
+      "core250": false
     },
     {
       "id": 414,
@@ -354,7 +382,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 29
+      "order": 29,
+      "core250": false
     },
     {
       "id": 628,
@@ -364,7 +393,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 30
+      "order": 30,
+      "core250": false
     },
     {
       "id": 724,
@@ -374,7 +404,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 31
+      "order": 31,
+      "core250": true
     },
     {
       "id": 189,
@@ -384,7 +415,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 32
+      "order": 32,
+      "core250": true
     },
     {
       "id": 229,
@@ -394,7 +426,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 33
+      "order": 33,
+      "core250": true
     },
     {
       "id": 442,
@@ -404,7 +437,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 34
+      "order": 34,
+      "core250": false
     },
     {
       "id": 238,
@@ -414,7 +448,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 35
+      "order": 35,
+      "core250": true
     },
     {
       "id": 49,
@@ -424,7 +459,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 36
+      "order": 36,
+      "core250": true
     },
     {
       "id": 451,
@@ -434,7 +470,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 37
+      "order": 37,
+      "core250": true
     },
     {
       "id": 36,
@@ -444,7 +481,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 38
+      "order": 38,
+      "core250": true
     },
     {
       "id": 53,
@@ -454,7 +492,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": true,
-      "order": 39
+      "order": 39,
+      "core250": true
     },
     {
       "id": 918,
@@ -464,7 +503,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 40
+      "order": 40,
+      "core250": true
     },
     {
       "id": 560,
@@ -474,7 +514,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 41
+      "order": 41,
+      "core250": true
     },
     {
       "id": 525,
@@ -484,7 +525,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 42
+      "order": 42,
+      "core250": true
     },
     {
       "id": 930,
@@ -494,7 +536,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 43
+      "order": 43,
+      "core250": false
     },
     {
       "id": 1248,
@@ -504,7 +547,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 44
+      "order": 44,
+      "core250": false
     },
     {
       "id": 523,
@@ -514,7 +558,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 45
+      "order": 45,
+      "core250": false
     },
     {
       "id": 974,
@@ -524,7 +569,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 46
+      "order": 46,
+      "core250": true
     },
     {
       "id": 1109,
@@ -534,7 +580,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 47
+      "order": 47,
+      "core250": false
     },
     {
       "id": 304,
@@ -544,7 +591,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 48
+      "order": 48,
+      "core250": true
     },
     {
       "id": 554,
@@ -554,7 +602,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 49
+      "order": 49,
+      "core250": false
     },
     {
       "id": 128,
@@ -564,7 +613,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 50
+      "order": 50,
+      "core250": true
     },
     {
       "id": 274,
@@ -574,7 +624,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 51
+      "order": 51,
+      "core250": false
     },
     {
       "id": 41,
@@ -584,7 +635,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-1",
       "topic": "1. Arrays, Hashing & Prefix Sum",
       "initialSolved": false,
-      "order": 52
+      "order": 52,
+      "core250": true
     },
     {
       "id": 344,
@@ -594,7 +646,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 345,
@@ -604,7 +657,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 2
+      "order": 2,
+      "core250": false
     },
     {
       "id": 1768,
@@ -614,7 +668,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 2108,
@@ -624,7 +679,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 4
+      "order": 4,
+      "core250": false
     },
     {
       "id": 125,
@@ -634,7 +690,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 680,
@@ -644,7 +701,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 977,
@@ -654,7 +712,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 905,
@@ -664,7 +723,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 283,
@@ -674,7 +734,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 27,
@@ -684,7 +745,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 10
+      "order": 10,
+      "core250": false
     },
     {
       "id": 26,
@@ -694,7 +756,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 80,
@@ -704,7 +767,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 1089,
@@ -714,7 +778,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 13
+      "order": 13,
+      "core250": false
     },
     {
       "id": 349,
@@ -724,7 +789,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 2540,
@@ -734,7 +800,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 392,
@@ -744,7 +811,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 557,
@@ -754,7 +822,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 17
+      "order": 17,
+      "core250": false
     },
     {
       "id": 844,
@@ -764,7 +833,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 18
+      "order": 18,
+      "core250": false
     },
     {
       "id": 151,
@@ -774,7 +844,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 165,
@@ -784,7 +855,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 443,
@@ -794,7 +866,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": false
     },
     {
       "id": 167,
@@ -804,7 +877,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 22
+      "order": 22,
+      "core250": true
     },
     {
       "id": 15,
@@ -814,7 +888,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 23
+      "order": 23,
+      "core250": true
     },
     {
       "id": 16,
@@ -824,7 +899,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 18,
@@ -834,7 +910,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 25
+      "order": 25,
+      "core250": false
     },
     {
       "id": 11,
@@ -844,7 +921,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 26
+      "order": 26,
+      "core250": true
     },
     {
       "id": 75,
@@ -854,7 +932,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 27
+      "order": 27,
+      "core250": true
     },
     {
       "id": 88,
@@ -864,7 +943,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 28
+      "order": 28,
+      "core250": true
     },
     {
       "id": 881,
@@ -874,7 +954,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 29
+      "order": 29,
+      "core250": true
     },
     {
       "id": 31,
@@ -884,7 +965,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 30
+      "order": 30,
+      "core250": true
     },
     {
       "id": 581,
@@ -894,7 +976,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 31
+      "order": 31,
+      "core250": false
     },
     {
       "id": 763,
@@ -904,7 +987,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 32
+      "order": 32,
+      "core250": false
     },
     {
       "id": 647,
@@ -914,7 +998,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 33
+      "order": 33,
+      "core250": true
     },
     {
       "id": 5,
@@ -924,7 +1009,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 34
+      "order": 34,
+      "core250": true
     },
     {
       "id": 1574,
@@ -934,7 +1020,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": false,
-      "order": 35
+      "order": 35,
+      "core250": false
     },
     {
       "id": 42,
@@ -944,7 +1031,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-2",
       "topic": "2. Two Pointers",
       "initialSolved": true,
-      "order": 36
+      "order": 36,
+      "core250": true
     },
     {
       "id": 643,
@@ -954,7 +1042,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": true,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 219,
@@ -964,7 +1053,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": true,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 1456,
@@ -974,7 +1064,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 1052,
@@ -984,7 +1075,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": false
     },
     {
       "id": 3,
@@ -994,7 +1086,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 424,
@@ -1004,7 +1097,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": true,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 567,
@@ -1014,7 +1108,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": true,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 438,
@@ -1024,7 +1119,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": true
     },
     {
       "id": 209,
@@ -1034,7 +1130,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 713,
@@ -1044,7 +1141,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 1004,
@@ -1054,7 +1152,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 1493,
@@ -1064,7 +1163,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": false
     },
     {
       "id": 904,
@@ -1074,7 +1174,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 1358,
@@ -1084,7 +1185,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 1208,
@@ -1094,7 +1196,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 1423,
@@ -1104,7 +1207,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": true
     },
     {
       "id": 1658,
@@ -1114,7 +1218,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": false
     },
     {
       "id": 1838,
@@ -1124,7 +1229,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": false
     },
     {
       "id": 76,
@@ -1134,7 +1240,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": true,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 992,
@@ -1144,7 +1251,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 239,
@@ -1154,7 +1262,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": true
     },
     {
       "id": 30,
@@ -1164,7 +1273,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-3",
       "topic": "3. Sliding Window",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": false
     },
     {
       "id": 704,
@@ -1174,7 +1284,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 35,
@@ -1184,7 +1295,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 278,
@@ -1194,7 +1306,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 374,
@@ -1204,7 +1317,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 4
+      "order": 4,
+      "core250": false
     },
     {
       "id": 69,
@@ -1214,7 +1328,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 367,
@@ -1224,7 +1339,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 441,
@@ -1234,7 +1350,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 7
+      "order": 7,
+      "core250": false
     },
     {
       "id": 744,
@@ -1244,7 +1361,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 1351,
@@ -1254,7 +1372,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 9
+      "order": 9,
+      "core250": false
     },
     {
       "id": 1337,
@@ -1264,7 +1383,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 10
+      "order": 10,
+      "core250": false
     },
     {
       "id": 1539,
@@ -1274,7 +1394,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 1608,
@@ -1284,7 +1405,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 12
+      "order": 12,
+      "core250": false
     },
     {
       "id": 34,
@@ -1294,7 +1416,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 540,
@@ -1304,7 +1427,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": true
     },
     {
       "id": 162,
@@ -1314,7 +1438,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 15
+      "order": 15,
+      "core250": true
     },
     {
       "id": 852,
@@ -1324,7 +1449,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 153,
@@ -1334,7 +1460,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 17
+      "order": 17,
+      "core250": true
     },
     {
       "id": 33,
@@ -1344,7 +1471,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 81,
@@ -1354,7 +1482,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 19
+      "order": 19,
+      "core250": false
     },
     {
       "id": 74,
@@ -1364,7 +1493,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 20
+      "order": 20,
+      "core250": true
     },
     {
       "id": 240,
@@ -1374,7 +1504,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": true
     },
     {
       "id": 1901,
@@ -1384,7 +1515,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": false
     },
     {
       "id": 2300,
@@ -1394,7 +1526,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": false
     },
     {
       "id": 658,
@@ -1404,7 +1537,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 528,
@@ -1414,7 +1548,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 25
+      "order": 25,
+      "core250": false
     },
     {
       "id": 981,
@@ -1424,7 +1559,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 26
+      "order": 26,
+      "core250": true
     },
     {
       "id": 875,
@@ -1434,7 +1570,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 27
+      "order": 27,
+      "core250": true
     },
     {
       "id": 1283,
@@ -1444,7 +1581,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 28
+      "order": 28,
+      "core250": false
     },
     {
       "id": 1011,
@@ -1454,7 +1592,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": true,
-      "order": 29
+      "order": 29,
+      "core250": true
     },
     {
       "id": 1482,
@@ -1464,7 +1603,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 30
+      "order": 30,
+      "core250": false
     },
     {
       "id": 1552,
@@ -1474,7 +1614,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 31
+      "order": 31,
+      "core250": false
     },
     {
       "id": 2064,
@@ -1484,7 +1625,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 32
+      "order": 32,
+      "core250": false
     },
     {
       "id": 410,
@@ -1494,7 +1636,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 33
+      "order": 33,
+      "core250": true
     },
     {
       "id": 719,
@@ -1504,7 +1647,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 34
+      "order": 34,
+      "core250": false
     },
     {
       "id": 4,
@@ -1514,7 +1658,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-4",
       "topic": "4. Binary Search",
       "initialSolved": false,
-      "order": 35
+      "order": 35,
+      "core250": true
     },
     {
       "id": 20,
@@ -1524,7 +1669,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": true,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 232,
@@ -1534,7 +1680,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 1047,
@@ -1544,7 +1691,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": false
     },
     {
       "id": 155,
@@ -1554,7 +1702,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 150,
@@ -1564,7 +1713,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 71,
@@ -1574,7 +1724,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 921,
@@ -1584,7 +1735,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": false
     },
     {
       "id": 1249,
@@ -1594,7 +1746,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 1209,
@@ -1604,7 +1757,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": false
     },
     {
       "id": 496,
@@ -1614,7 +1768,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 503,
@@ -1624,7 +1779,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": false
     },
     {
       "id": 739,
@@ -1634,7 +1790,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 901,
@@ -1644,7 +1801,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 735,
@@ -1654,7 +1812,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": true
     },
     {
       "id": 853,
@@ -1664,7 +1823,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": true
     },
     {
       "id": 394,
@@ -1674,7 +1834,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": true
     },
     {
       "id": 402,
@@ -1684,7 +1845,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": false
     },
     {
       "id": 907,
@@ -1694,7 +1856,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": false
     },
     {
       "id": 2104,
@@ -1704,7 +1867,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": false
     },
     {
       "id": 227,
@@ -1714,7 +1878,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": true
     },
     {
       "id": 224,
@@ -1724,7 +1889,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": true
     },
     {
       "id": 84,
@@ -1734,7 +1900,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": true
     },
     {
       "id": 85,
@@ -1744,7 +1911,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": true
     },
     {
       "id": 32,
@@ -1754,7 +1922,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-5",
       "topic": "5. Stack & Monotonic Stack",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 206,
@@ -1764,7 +1933,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 876,
@@ -1774,7 +1944,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 21,
@@ -1784,7 +1955,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 83,
@@ -1794,7 +1966,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": false
     },
     {
       "id": 141,
@@ -1804,7 +1977,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 160,
@@ -1814,7 +1988,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 234,
@@ -1824,7 +1999,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 237,
@@ -1834,7 +2010,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 19,
@@ -1844,7 +2021,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 24,
@@ -1854,7 +2032,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": false
     },
     {
       "id": 328,
@@ -1864,7 +2043,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": false
     },
     {
       "id": 2,
@@ -1874,7 +2054,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 142,
@@ -1884,7 +2065,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 287,
@@ -1894,7 +2076,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": true
     },
     {
       "id": 82,
@@ -1904,7 +2087,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 61,
@@ -1914,7 +2098,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 92,
@@ -1924,7 +2109,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": true
     },
     {
       "id": 143,
@@ -1934,7 +2120,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 138,
@@ -1944,7 +2131,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 148,
@@ -1954,7 +2142,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 146,
@@ -1964,7 +2153,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": true
     },
     {
       "id": 23,
@@ -1974,7 +2164,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": true
     },
     {
       "id": 25,
@@ -1984,7 +2175,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": true
     },
     {
       "id": 460,
@@ -1994,7 +2186,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-6",
       "topic": "6. Linked List",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 144,
@@ -2004,7 +2197,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": false
     },
     {
       "id": 94,
@@ -2014,7 +2208,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 145,
@@ -2024,7 +2219,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": false
     },
     {
       "id": 104,
@@ -2034,7 +2230,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 226,
@@ -2044,7 +2241,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 100,
@@ -2054,7 +2252,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 101,
@@ -2064,7 +2263,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 112,
@@ -2074,7 +2274,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 543,
@@ -2084,7 +2285,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 110,
@@ -2094,7 +2296,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 700,
@@ -2104,7 +2307,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 701,
@@ -2114,7 +2318,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 108,
@@ -2124,7 +2329,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": false
     },
     {
       "id": 222,
@@ -2134,7 +2340,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 102,
@@ -2144,7 +2351,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": true
     },
     {
       "id": 103,
@@ -2154,7 +2362,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 199,
@@ -2164,7 +2373,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": true
     },
     {
       "id": 1448,
@@ -2174,7 +2384,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 572,
@@ -2184,7 +2395,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 129,
@@ -2194,7 +2406,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 235,
@@ -2204,7 +2417,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": true
     },
     {
       "id": 236,
@@ -2214,7 +2428,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": true
     },
     {
       "id": 98,
@@ -2224,7 +2439,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": true
     },
     {
       "id": 230,
@@ -2234,7 +2450,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": true
     },
     {
       "id": 450,
@@ -2244,7 +2461,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 25
+      "order": 25,
+      "core250": true
     },
     {
       "id": 1008,
@@ -2254,7 +2472,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 26
+      "order": 26,
+      "core250": false
     },
     {
       "id": 105,
@@ -2264,7 +2483,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 27
+      "order": 27,
+      "core250": true
     },
     {
       "id": 106,
@@ -2274,7 +2494,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 28
+      "order": 28,
+      "core250": false
     },
     {
       "id": 114,
@@ -2284,7 +2505,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 29
+      "order": 29,
+      "core250": true
     },
     {
       "id": 116,
@@ -2294,7 +2516,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 30
+      "order": 30,
+      "core250": false
     },
     {
       "id": 437,
@@ -2304,7 +2527,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 31
+      "order": 31,
+      "core250": false
     },
     {
       "id": 173,
@@ -2314,7 +2538,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 32
+      "order": 32,
+      "core250": false
     },
     {
       "id": 662,
@@ -2324,7 +2549,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 33
+      "order": 33,
+      "core250": false
     },
     {
       "id": 863,
@@ -2334,7 +2560,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 34
+      "order": 34,
+      "core250": false
     },
     {
       "id": 99,
@@ -2344,7 +2571,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 35
+      "order": 35,
+      "core250": false
     },
     {
       "id": 987,
@@ -2354,7 +2582,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 36
+      "order": 36,
+      "core250": false
     },
     {
       "id": 297,
@@ -2364,7 +2593,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 37
+      "order": 37,
+      "core250": true
     },
     {
       "id": 124,
@@ -2374,7 +2604,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-7",
       "topic": "7. Trees (Binary Trees & BST)",
       "initialSolved": false,
-      "order": 38
+      "order": 38,
+      "core250": true
     },
     {
       "id": 208,
@@ -2384,7 +2615,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 648,
@@ -2394,7 +2626,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 720,
@@ -2404,7 +2637,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": false
     },
     {
       "id": 211,
@@ -2414,7 +2648,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 1268,
@@ -2424,7 +2659,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": false
     },
     {
       "id": 421,
@@ -2434,7 +2670,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 212,
@@ -2444,7 +2681,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 1707,
@@ -2454,7 +2692,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-8",
       "topic": "8. Tries",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 1046,
@@ -2464,7 +2703,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 703,
@@ -2474,7 +2714,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 215,
@@ -2484,7 +2725,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 973,
@@ -2494,7 +2736,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 347,
@@ -2504,7 +2747,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 692,
@@ -2514,7 +2758,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": false
     },
     {
       "id": 1962,
@@ -2524,7 +2769,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": false
     },
     {
       "id": 621,
@@ -2534,7 +2780,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": true
     },
     {
       "id": 767,
@@ -2544,7 +2791,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 846,
@@ -2554,7 +2802,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 1405,
@@ -2564,7 +2813,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": false
     },
     {
       "id": 373,
@@ -2574,7 +2824,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": false
     },
     {
       "id": 378,
@@ -2584,7 +2835,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": false
     },
     {
       "id": 1834,
@@ -2594,7 +2846,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 355,
@@ -2604,7 +2857,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": true
     },
     {
       "id": 295,
@@ -2614,7 +2868,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": true
     },
     {
       "id": 480,
@@ -2624,7 +2879,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": false
     },
     {
       "id": 502,
@@ -2634,7 +2890,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 632,
@@ -2644,7 +2901,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 2402,
@@ -2654,7 +2912,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-9",
       "topic": "9. Heap / Priority Queue",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 78,
@@ -2664,7 +2923,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 90,
@@ -2674,7 +2934,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 77,
@@ -2684,7 +2945,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 46,
@@ -2694,7 +2956,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 47,
@@ -2704,7 +2967,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 39,
@@ -2714,7 +2978,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 40,
@@ -2724,7 +2989,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 216,
@@ -2734,7 +3000,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 17,
@@ -2744,7 +3011,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 22,
@@ -2754,7 +3022,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 784,
@@ -2764,7 +3033,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": false
     },
     {
       "id": 79,
@@ -2774,7 +3044,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 131,
@@ -2784,7 +3055,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 93,
@@ -2794,7 +3066,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 491,
@@ -2804,7 +3077,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 526,
@@ -2814,7 +3088,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 1239,
@@ -2824,7 +3099,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": false
     },
     {
       "id": 473,
@@ -2834,7 +3110,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": false
     },
     {
       "id": 698,
@@ -2844,7 +3121,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 51,
@@ -2854,7 +3132,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": true
     },
     {
       "id": 52,
@@ -2864,7 +3143,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": false
     },
     {
       "id": 37,
@@ -2874,7 +3154,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": true
     },
     {
       "id": 301,
@@ -2884,7 +3165,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": false
     },
     {
       "id": 282,
@@ -2894,7 +3176,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-10",
       "topic": "10. Backtracking & Recursion",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 1971,
@@ -2904,7 +3187,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 733,
@@ -2914,7 +3198,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 200,
@@ -2924,7 +3209,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 695,
@@ -2934,7 +3220,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 547,
@@ -2944,7 +3231,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 994,
@@ -2954,7 +3242,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 542,
@@ -2964,7 +3253,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 1020,
@@ -2974,7 +3264,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 130,
@@ -2984,7 +3275,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 417,
@@ -2994,7 +3286,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 133,
@@ -3004,7 +3297,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 785,
@@ -3014,7 +3308,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 207,
@@ -3024,7 +3319,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 210,
@@ -3034,7 +3330,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": true
     },
     {
       "id": 802,
@@ -3044,7 +3341,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 310,
@@ -3054,7 +3352,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 1462,
@@ -3064,7 +3363,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": false
     },
     {
       "id": 684,
@@ -3074,7 +3374,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 1319,
@@ -3084,7 +3385,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": false
     },
     {
       "id": 721,
@@ -3094,7 +3396,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": true
     },
     {
       "id": 947,
@@ -3104,7 +3407,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": false
     },
     {
       "id": 1091,
@@ -3114,7 +3418,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": true
     },
     {
       "id": 934,
@@ -3124,7 +3429,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": false
     },
     {
       "id": 752,
@@ -3134,7 +3440,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": true
     },
     {
       "id": 433,
@@ -3144,7 +3451,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 25
+      "order": 25,
+      "core250": false
     },
     {
       "id": 909,
@@ -3154,7 +3462,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 26
+      "order": 26,
+      "core250": false
     },
     {
       "id": 743,
@@ -3164,7 +3473,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 27
+      "order": 27,
+      "core250": true
     },
     {
       "id": 1631,
@@ -3174,7 +3484,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 28
+      "order": 28,
+      "core250": true
     },
     {
       "id": 1514,
@@ -3184,7 +3495,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 29
+      "order": 29,
+      "core250": false
     },
     {
       "id": 787,
@@ -3194,7 +3506,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 30
+      "order": 30,
+      "core250": true
     },
     {
       "id": 1334,
@@ -3204,7 +3517,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 31
+      "order": 31,
+      "core250": false
     },
     {
       "id": 1976,
@@ -3214,7 +3528,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 32
+      "order": 32,
+      "core250": false
     },
     {
       "id": 1584,
@@ -3224,7 +3539,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 33
+      "order": 33,
+      "core250": true
     },
     {
       "id": 399,
@@ -3234,7 +3550,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 34
+      "order": 34,
+      "core250": true
     },
     {
       "id": 127,
@@ -3244,7 +3561,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 35
+      "order": 35,
+      "core250": true
     },
     {
       "id": 126,
@@ -3254,7 +3572,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 36
+      "order": 36,
+      "core250": false
     },
     {
       "id": 778,
@@ -3264,7 +3583,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 37
+      "order": 37,
+      "core250": true
     },
     {
       "id": 827,
@@ -3274,7 +3594,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 38
+      "order": 38,
+      "core250": false
     },
     {
       "id": 1192,
@@ -3284,7 +3605,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 39
+      "order": 39,
+      "core250": false
     },
     {
       "id": 329,
@@ -3294,7 +3616,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 40
+      "order": 40,
+      "core250": true
     },
     {
       "id": 332,
@@ -3304,7 +3627,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 41
+      "order": 41,
+      "core250": false
     },
     {
       "id": 685,
@@ -3314,7 +3638,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-11",
       "topic": "11. Graphs (BFS, DFS, Topo Sort, Union-Find & Shortest Path)",
       "initialSolved": false,
-      "order": 42
+      "order": 42,
+      "core250": false
     },
     {
       "id": 509,
@@ -3324,7 +3649,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": false
     },
     {
       "id": 1137,
@@ -3334,7 +3660,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": false
     },
     {
       "id": 70,
@@ -3344,7 +3671,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 746,
@@ -3354,7 +3682,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 198,
@@ -3364,7 +3693,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 213,
@@ -3374,7 +3704,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 740,
@@ -3384,7 +3715,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 2140,
@@ -3394,7 +3726,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 91,
@@ -3404,7 +3737,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 152,
@@ -3414,7 +3748,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 322,
@@ -3424,7 +3759,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 518,
@@ -3434,7 +3770,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 377,
@@ -3444,7 +3781,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 279,
@@ -3454,7 +3792,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": true
     },
     {
       "id": 343,
@@ -3464,7 +3803,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 983,
@@ -3474,7 +3814,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 416,
@@ -3484,7 +3825,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": true
     },
     {
       "id": 139,
@@ -3494,7 +3836,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 300,
@@ -3504,7 +3847,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 673,
@@ -3514,7 +3858,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 368,
@@ -3524,7 +3869,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": false
     },
     {
       "id": 1048,
@@ -3534,7 +3880,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": true
     },
     {
       "id": 1626,
@@ -3544,7 +3891,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": false
     },
     {
       "id": 873,
@@ -3554,7 +3902,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 1043,
@@ -3564,7 +3913,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 25
+      "order": 25,
+      "core250": false
     },
     {
       "id": 2369,
@@ -3574,7 +3924,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 26
+      "order": 26,
+      "core250": false
     },
     {
       "id": 337,
@@ -3584,7 +3935,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 27
+      "order": 27,
+      "core250": false
     },
     {
       "id": 354,
@@ -3594,7 +3946,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 28
+      "order": 28,
+      "core250": false
     },
     {
       "id": 1235,
@@ -3604,7 +3957,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 29
+      "order": 29,
+      "core250": true
     },
     {
       "id": 140,
@@ -3614,7 +3968,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-12",
       "topic": "12. 1D Dynamic Programming",
       "initialSolved": false,
-      "order": 30
+      "order": 30,
+      "core250": true
     },
     {
       "id": 62,
@@ -3624,7 +3979,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 63,
@@ -3634,7 +3990,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 64,
@@ -3644,7 +4001,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 120,
@@ -3654,7 +4012,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 931,
@@ -3664,7 +4023,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": false
     },
     {
       "id": 221,
@@ -3674,7 +4034,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 1277,
@@ -3684,7 +4045,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": false
     },
     {
       "id": 494,
@@ -3694,7 +4056,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": true
     },
     {
       "id": 474,
@@ -3704,7 +4067,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": false
     },
     {
       "id": 1049,
@@ -3714,7 +4078,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": false
     },
     {
       "id": 1143,
@@ -3724,7 +4089,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 1035,
@@ -3734,7 +4100,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": false
     },
     {
       "id": 583,
@@ -3744,7 +4111,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": false
     },
     {
       "id": 712,
@@ -3754,7 +4122,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 516,
@@ -3764,7 +4133,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": true
     },
     {
       "id": 1312,
@@ -3774,7 +4144,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 72,
@@ -3784,7 +4155,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": true
     },
     {
       "id": 97,
@@ -3794,7 +4166,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 115,
@@ -3804,7 +4177,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 1092,
@@ -3814,7 +4188,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 309,
@@ -3824,7 +4199,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": true
     },
     {
       "id": 714,
@@ -3834,7 +4210,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 22
+      "order": 22,
+      "core250": false
     },
     {
       "id": 123,
@@ -3844,7 +4221,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": true
     },
     {
       "id": 188,
@@ -3854,7 +4232,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": true
     },
     {
       "id": 1547,
@@ -3864,7 +4243,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 25
+      "order": 25,
+      "core250": false
     },
     {
       "id": 312,
@@ -3874,7 +4254,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 26
+      "order": 26,
+      "core250": true
     },
     {
       "id": 1463,
@@ -3884,7 +4265,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 27
+      "order": 27,
+      "core250": false
     },
     {
       "id": 174,
@@ -3894,7 +4276,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 28
+      "order": 28,
+      "core250": false
     },
     {
       "id": 44,
@@ -3904,7 +4287,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 29
+      "order": 29,
+      "core250": true
     },
     {
       "id": 10,
@@ -3914,7 +4298,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-13",
       "topic": "13. 2D / Grid / String / Knapsack DP",
       "initialSolved": false,
-      "order": 30
+      "order": 30,
+      "core250": true
     },
     {
       "id": 455,
@@ -3924,7 +4309,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 860,
@@ -3934,7 +4320,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 1323,
@@ -3944,7 +4331,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": true,
-      "order": 3
+      "order": 3,
+      "core250": false
     },
     {
       "id": 561,
@@ -3954,7 +4342,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": true,
-      "order": 4
+      "order": 4,
+      "core250": false
     },
     {
       "id": 121,
@@ -3964,7 +4353,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": true,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 122,
@@ -3974,7 +4364,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 55,
@@ -3984,7 +4375,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 45,
@@ -3994,7 +4386,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": true
     },
     {
       "id": 134,
@@ -4004,7 +4397,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": true
     },
     {
       "id": 678,
@@ -4014,7 +4408,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 948,
@@ -4024,7 +4419,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": true,
-      "order": 11
+      "order": 11,
+      "core250": false
     },
     {
       "id": 1400,
@@ -4034,7 +4430,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": false
     },
     {
       "id": 1899,
@@ -4044,7 +4441,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 1029,
@@ -4054,7 +4452,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 406,
@@ -4064,7 +4463,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 1642,
@@ -4074,7 +4474,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     },
     {
       "id": 135,
@@ -4084,7 +4485,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": true
     },
     {
       "id": 56,
@@ -4094,7 +4496,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 57,
@@ -4104,7 +4507,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": true
     },
     {
       "id": 435,
@@ -4114,7 +4518,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": true
     },
     {
       "id": 452,
@@ -4124,7 +4529,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": true
     },
     {
       "id": 986,
@@ -4134,7 +4540,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": true,
-      "order": 22
+      "order": 22,
+      "core250": false
     },
     {
       "id": 646,
@@ -4144,7 +4551,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 23
+      "order": 23,
+      "core250": false
     },
     {
       "id": 1288,
@@ -4154,7 +4562,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 24
+      "order": 24,
+      "core250": false
     },
     {
       "id": 1094,
@@ -4164,7 +4573,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 25
+      "order": 25,
+      "core250": false
     },
     {
       "id": 2406,
@@ -4174,7 +4584,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 26
+      "order": 26,
+      "core250": false
     },
     {
       "id": 1353,
@@ -4184,7 +4595,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 27
+      "order": 27,
+      "core250": false
     },
     {
       "id": 1996,
@@ -4194,7 +4606,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-14",
       "topic": "14. Greedy & Intervals",
       "initialSolved": false,
-      "order": 28
+      "order": 28,
+      "core250": false
     },
     {
       "id": 9,
@@ -4204,7 +4617,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": true,
-      "order": 1
+      "order": 1,
+      "core250": false
     },
     {
       "id": 258,
@@ -4214,7 +4628,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": true,
-      "order": 2
+      "order": 2,
+      "core250": false
     },
     {
       "id": 66,
@@ -4224,7 +4639,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": true,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 989,
@@ -4234,7 +4650,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": true,
-      "order": 4
+      "order": 4,
+      "core250": false
     },
     {
       "id": 3360,
@@ -4244,7 +4661,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": true,
-      "order": 5
+      "order": 5,
+      "core250": false
     },
     {
       "id": 191,
@@ -4254,7 +4672,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": true
     },
     {
       "id": 338,
@@ -4264,7 +4683,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 190,
@@ -4274,7 +4694,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": true
     },
     {
       "id": 2220,
@@ -4284,7 +4705,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": false
     },
     {
       "id": 136,
@@ -4294,7 +4716,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": true,
-      "order": 10
+      "order": 10,
+      "core250": true
     },
     {
       "id": 268,
@@ -4304,7 +4727,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": true,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 137,
@@ -4314,7 +4738,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": false
     },
     {
       "id": 260,
@@ -4324,7 +4749,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": false
     },
     {
       "id": 371,
@@ -4334,7 +4760,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": true
     },
     {
       "id": 1310,
@@ -4344,7 +4771,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 50,
@@ -4354,7 +4782,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": true
     },
     {
       "id": 7,
@@ -4364,7 +4793,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 17
+      "order": 17,
+      "core250": true
     },
     {
       "id": 43,
@@ -4374,7 +4804,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 18
+      "order": 18,
+      "core250": true
     },
     {
       "id": 204,
@@ -4384,7 +4815,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 19
+      "order": 19,
+      "core250": false
     },
     {
       "id": 29,
@@ -4394,7 +4826,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 20
+      "order": 20,
+      "core250": false
     },
     {
       "id": 149,
@@ -4404,7 +4837,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-15",
       "topic": "15. Bit Manipulation & Math",
       "initialSolved": false,
-      "order": 21
+      "order": 21,
+      "core250": false
     },
     {
       "id": 705,
@@ -4414,7 +4848,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 1
+      "order": 1,
+      "core250": true
     },
     {
       "id": 706,
@@ -4424,7 +4859,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 2
+      "order": 2,
+      "core250": true
     },
     {
       "id": 48,
@@ -4434,7 +4870,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 3
+      "order": 3,
+      "core250": true
     },
     {
       "id": 73,
@@ -4444,7 +4881,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 4
+      "order": 4,
+      "core250": true
     },
     {
       "id": 54,
@@ -4454,7 +4892,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 5
+      "order": 5,
+      "core250": true
     },
     {
       "id": 59,
@@ -4464,7 +4903,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 6
+      "order": 6,
+      "core250": false
     },
     {
       "id": 289,
@@ -4474,7 +4914,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 7
+      "order": 7,
+      "core250": true
     },
     {
       "id": 641,
@@ -4484,7 +4925,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 8
+      "order": 8,
+      "core250": false
     },
     {
       "id": 535,
@@ -4494,7 +4936,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 9
+      "order": 9,
+      "core250": false
     },
     {
       "id": 1396,
@@ -4504,7 +4947,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 10
+      "order": 10,
+      "core250": false
     },
     {
       "id": 1146,
@@ -4514,7 +4958,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 11
+      "order": 11,
+      "core250": true
     },
     {
       "id": 380,
@@ -4524,7 +4969,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 12
+      "order": 12,
+      "core250": true
     },
     {
       "id": 2013,
@@ -4534,7 +4980,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 13
+      "order": 13,
+      "core250": true
     },
     {
       "id": 381,
@@ -4544,7 +4991,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 14
+      "order": 14,
+      "core250": false
     },
     {
       "id": 352,
@@ -4554,7 +5002,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 15
+      "order": 15,
+      "core250": false
     },
     {
       "id": 432,
@@ -4564,7 +5013,8 @@ window.LEETCODE_DATA = {
       "topicId": "topic-16",
       "topic": "16. Matrix & Design",
       "initialSolved": false,
-      "order": 16
+      "order": 16,
+      "core250": false
     }
   ]
 };

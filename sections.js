@@ -100,6 +100,7 @@
       isHttp,
       renderBadges,
       refreshHeaderStats,
+      setQuestionTrack,
       toggleSolved,
       openNotesDrawer,
       navigateTo,
@@ -157,7 +158,8 @@
 
     function pickTodayProblems(s, today) {
       const quota = Math.max(1, Math.min(5, Number(s.dailyLcQuota) || 2));
-      const { topics, problems } = window.LEETCODE_DATA;
+      const { topics, problems: allProblems } = window.LEETCODE_DATA;
+      const problems = s.questionTrack === "250" ? allProblems.filter((p) => p.core250) : allProblems;
       const topicOrder = new Map(topics.map((t, idx) => [t.id, idx]));
 
       const solvedToday = problems
@@ -403,8 +405,14 @@
             <div class="cockpit-card corner-ornate">
               <div class="cockpit-head">
                 <div class="cockpit-title">Next LeetCode Targets (${lcTodayMet}/${quota})</div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span style="font-size:11px;color:var(--text-dim);">Daily:</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  ${["250", "450"]
+                    .map(
+                      (tr) =>
+                        `<button type="button" class="chip ${(s.questionTrack || "450") === tr ? "active" : ""}" data-today-track="${tr}" style="padding:3px 8px;font-size:11px;">${tr}</button>`
+                    )
+                    .join("")}
+                  <span style="font-size:11px;color:var(--text-dim);margin-left:2px;">Daily:</span>
                   ${[1, 2, 3]
                     .map(
                       (qNum) =>
@@ -448,7 +456,7 @@
                     .join("")}
                   ${
                     solvedToday.length === 0 && upcoming.length === 0
-                      ? `<div class="empty-state" style="padding:20px;"><p>All 450 LeetCode targets completed!</p></div>`
+                      ? `<div class="empty-state" style="padding:20px;"><p>All ${s.questionTrack === "250" ? "250" : "450"} LeetCode targets completed!</p></div>`
                       : ""
                   }
                 </div>
@@ -544,7 +552,15 @@
         timer.setLabel(e.target.value);
       });
 
-      // Today's LC quota & actions
+      // Today's LC track (250/450), quota & actions
+      mainEl.querySelectorAll("[data-today-track]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          lcSkipOffset = 0;
+          if (typeof setQuestionTrack === "function") {
+            await setQuestionTrack(btn.dataset.todayTrack);
+          }
+        });
+      });
       mainEl.querySelectorAll("[data-lc-quota]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const q = Number(btn.dataset.lcQuota);
@@ -643,10 +659,12 @@
     function renderDashboardView(sidebarEl, mainEl) {
       const s = getState();
       const today = todayStr();
-      const { topics: lcTopics, problems: lcProblems } = window.LEETCODE_DATA;
+      const { topics: lcTopics, problems: allLcProblems } = window.LEETCODE_DATA;
+      const trackLabel = s.questionTrack === "250" ? "Core 250" : "Full 450";
+      const lcProblems = s.questionTrack === "250" ? allLcProblems.filter((p) => p.core250) : allLcProblems;
 
       const lcDone = lcProblems.filter((p) => Boolean(s.solved[String(p.id)])).length;
-      const lcPct = Math.round((lcDone / lcProblems.length) * 100);
+      const lcPct = lcProblems.length ? Math.round((lcDone / lcProblems.length) * 100) : 0;
 
       const daily = s.dailyTasks || [];
       const dailyDone = daily.filter((t) => t.done).length;
@@ -813,7 +831,7 @@
         <section class="dash-kpi-grid">
           <button class="dash-kpi-card corner-ornate" data-dash-go="leetcode" type="button">
             <div class="dash-kpi-top">
-              <span class="dash-kpi-label">LeetCode</span>
+              <span class="dash-kpi-label">LeetCode · ${trackLabel}</span>
               <span class="dash-kpi-pct mono">${lcPct}%</span>
             </div>
             <div class="dash-kpi-val mono">${lcDone}<span> / ${lcProblems.length}</span></div>
@@ -865,7 +883,7 @@
         <section class="dash-two-col">
           <div class="topic-section">
             <div class="topic-section-header" style="cursor:default;">
-              <div class="topic-section-title"><span>LeetCode Chapter Mastery</span></div>
+              <div class="topic-section-title"><span>LeetCode Chapter Mastery (${trackLabel})</span></div>
               <div class="topic-section-meta mono"><span>${lcDone}/${lcProblems.length}</span></div>
             </div>
             <div class="dash-bars-list">
