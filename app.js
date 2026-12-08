@@ -946,6 +946,7 @@
     saveLocalMirror,
     saveHttpState,
     getQuery: () => searchQuery,
+    getActiveSection: () => activeSection,
     todayStr,
     showToast,
     isDesktop: IS_DESKTOP,
@@ -976,6 +977,7 @@
       if (opts.topicId) activeTopicId = opts.topicId;
       searchQuery = "";
       els.searchInput.value = "";
+      window.scrollTo(0, 0);
       renderAll();
     },
   });
@@ -1131,8 +1133,8 @@
     (state.longTermGoals || []).forEach((g) => g.done && countDate(g.doneDate));
     (state.projectTasks || []).forEach((t) => t.done && countDate(t.doneDate));
 
-    els.todaySolved.textContent = `${tCount} written`;
-    els.weekSolved.textContent = `${wCount} written`;
+    if (els.todaySolved) els.todaySolved.textContent = `${tCount} written`;
+    if (els.weekSolved) els.weekSolved.textContent = `${wCount} written`;
     if (els.todayStudyStrip) {
       const todayStudySec = (state.studySessions || [])
         .filter((ss) => ss.date === today)
@@ -1325,23 +1327,23 @@
   function renderActiveSection() {
     const isLc = activeSection === "leetcode";
     els.sidebarLeetcodeContext.hidden = !isLc;
-    els.sidebarSectionContext.hidden = isLc;
     els.leetcodeWorkspace.hidden = !isLc;
     els.sectionWorkspace.hidden = isLc;
 
-    els.randomBtn.hidden = !isLc;
-    els.resetBtn.hidden = !isLc;
-    els.suggestionPill.hidden = !isLc;
+    if (els.randomBtn) els.randomBtn.hidden = !isLc;
+    if (els.suggestionPill) els.suggestionPill.hidden = !isLc;
 
     els.sectionNav.querySelectorAll("[data-section]").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.section === activeSection);
     });
 
     if (isLc) {
+      els.sidebarSectionContext.hidden = true;
       renderTopicNav();
       renderProblems();
     } else {
       sectionsController.render(activeSection, els.sidebarSectionContext, els.sectionWorkspace);
+      els.sidebarSectionContext.hidden = !els.sidebarSectionContext.innerHTML.trim();
     }
   }
 
@@ -1459,14 +1461,35 @@
   // Storage & Backups Modal
   async function openDbModal() {
     if (!IS_DESKTOP) {
-      showToast(
-        IS_HTTP
-          ? "Connected to local Python server (progress.json)"
-          : "Opened directly via file:// (browser localStorage)"
-      );
+      els.dbEngineVal.textContent = IS_HTTP
+        ? "Python HTTP Server (progress.json)"
+        : "Browser LocalStorage (Offline)";
+      els.dbPathVal.textContent = IS_HTTP ? "leetcode-tracker/progress.json" : "window.localStorage";
+      els.dbBackupsDirVal.textContent = "Use Export JSON / Import JSON below";
+      els.dbBackupCountVal.textContent = `${Object.keys(state.solved || {}).length} LeetCode entries tracked`;
+      els.dbLastBackupVal.textContent = "Manual JSON export";
+      if (els.dbUpdateStatusVal) {
+        els.dbUpdateStatusVal.textContent = "Browser mode · Windows app auto-updates via GitHub Releases";
+      }
+      if (els.dbCloudEmailVal) {
+        els.dbCloudEmailVal.textContent = cloudAuth.signedIn
+          ? `${cloudAuth.user?.email || "Signed in"} (Auth Active)`
+          : "Offline Vault (Sign in on Windows app for Cloud Sync)";
+      }
+      if (els.backupNowBtn) els.backupNowBtn.hidden = true;
+      if (els.checkUpdatesBtn) els.checkUpdatesBtn.hidden = true;
+      if (els.openBackupsFolderBtn) els.openBackupsFolderBtn.hidden = true;
+      if (els.syncCloudNowBtn) els.syncCloudNowBtn.hidden = true;
+      if (els.cloudSignOutBtn) els.cloudSignOutBtn.hidden = !cloudAuth.signedIn;
+      if (els.cloudSignInOpenBtn) els.cloudSignInOpenBtn.hidden = cloudAuth.signedIn;
+      els.dbModalBackdrop.classList.add("open");
+      els.dbModalBackdrop.setAttribute("aria-hidden", "false");
       return;
     }
     try {
+      if (els.backupNowBtn) els.backupNowBtn.hidden = false;
+      if (els.checkUpdatesBtn) els.checkUpdatesBtn.hidden = false;
+      if (els.openBackupsFolderBtn) els.openBackupsFolderBtn.hidden = false;
       const info = await window.lcDesktop.getDbInfo();
       els.dbEngineVal.textContent = info.engine;
       els.dbPathVal.textContent = info.dbPath;
@@ -1607,6 +1630,7 @@
     els.searchInput.value = "";
     els.sidebar.classList.remove("open");
     els.sidebarOverlay.classList.remove("open");
+    window.scrollTo(0, 0);
     renderAll();
   });
 
@@ -1745,17 +1769,17 @@
         const nextState = normalizeState(parsed, state.username);
         if (IS_DESKTOP) {
           const saved = await window.lcDesktop.replaceState(nextState, "import");
-          state = normalizeState(saved, state.username);
+          Object.assign(state, normalizeState(saved, state.username));
           setSyncIndicator(true, "SQLite Synced");
         } else if (IS_HTTP) {
           const saved = await apiRequest("/api/state", {
             method: "PUT",
             body: JSON.stringify(nextState),
           });
-          state = normalizeState(saved, state.username);
+          Object.assign(state, normalizeState(saved, state.username));
           setSyncIndicator(true, "Backend Synced");
         } else {
-          state = nextState;
+          Object.assign(state, nextState);
         }
         saveLocalMirror();
         renderAll();
@@ -1775,17 +1799,17 @@
     try {
       if (IS_DESKTOP) {
         const saved = await window.lcDesktop.resetState();
-        state = normalizeState(saved, state.username);
+        Object.assign(state, normalizeState(saved, state.username));
         setSyncIndicator(true, "SQLite Synced");
       } else if (IS_HTTP) {
         const saved = await apiRequest("/api/state", {
           method: "PUT",
           body: JSON.stringify({ reset: true }),
         });
-        state = normalizeState(saved, state.username);
+        Object.assign(state, normalizeState(saved, state.username));
         setSyncIndicator(true, "Backend Synced");
       } else {
-        state = buildInitialState();
+        Object.assign(state, buildInitialState());
       }
       saveLocalMirror();
       renderAll();

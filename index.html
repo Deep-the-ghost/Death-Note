@@ -173,10 +173,10 @@
           </span>
           <span id="secBadgeScratch" class="sec-badge mono">1</span>
         </button>
-        <button class="sec-btn sec-btn-wide" data-section="leaderboard" type="button">
+        <button class="sec-btn" data-section="leaderboard" type="button">
           <span class="sec-left">
             <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3"/></svg>
-            <span class="sec-name">Task Force · Leaderboard</span>
+            <span class="sec-name">Leaderboard</span>
           </span>
           <span id="secBadgeLeaderboard" class="sec-badge mono">0 Honor</span>
         </button>
@@ -273,7 +273,7 @@
             <input
               id="searchInput"
               type="search"
-              placeholder="Search the ledger... (press /)"
+              placeholder="Search... (/)"
               autocomplete="off"
             />
           </div>
@@ -287,6 +287,10 @@
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 4L9 15M20 4l-6 1-7 7-3 8 8-3 7-7 1-6z"/><path d="M12 12l3 3"/></svg>
             <span>Draw Name</span>
           </button>
+          <button class="btn btn-ghost topbar-sync-btn" id="syncStatusPill" type="button" title="Vault, backups & cloud status">
+            <span class="sync-dot" id="syncDot"></span>
+            <span id="syncStatusText">Connecting...</span>
+          </button>
           <div id="themePickerWrap" class="theme-picker-wrap">
             <button id="themeBtn" class="btn btn-ghost theme-trigger-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Choose notebook theme">
               <span class="theme-swatch-dot" aria-hidden="true"></span>
@@ -295,42 +299,8 @@
             </button>
             <div id="themePopover" class="theme-popover" role="menu" aria-label="Themes" hidden></div>
           </div>
-          <button id="exportBtn" class="btn btn-ghost" title="Export entire notebook backup as JSON">
-            Export
-          </button>
-          <label class="btn btn-ghost file-btn" title="Import notebook backup JSON">
-            Import
-            <input id="importInput" type="file" accept="application/json" hidden />
-          </label>
-          <button id="resetBtn" class="btn btn-ghost danger-hover" title="Reset LeetCode baseline">
-            Reset
-          </button>
         </div>
       </header>
-
-      <!-- Journey Strip -->
-      <section class="journey-strip" aria-label="Ledger Status">
-        <button class="journey-pill pill-btn" id="syncStatusPill" type="button" title="View vault & auto-backup status">
-          <span class="sync-dot" id="syncDot"></span>
-          <span id="syncStatusText" class="pill-val">Connecting...</span>
-        </button>
-        <div class="journey-pill">
-          <span class="pill-label">Today</span>
-          <span id="todaySolved" class="pill-val mono">0 written</span>
-        </div>
-        <div class="journey-pill">
-          <span class="pill-label">Focus</span>
-          <span id="todayStudyStrip" class="pill-val mono">0m</span>
-        </div>
-        <div class="journey-pill">
-          <span class="pill-label">7 Days</span>
-          <span id="weekSolved" class="pill-val mono">0 written</span>
-        </div>
-        <div class="journey-pill suggestion-pill" id="suggestionPill">
-          <span id="suggestionLabel" class="pill-label">Next Chapter</span>
-          <button id="suggestedTopicBtn" class="link-btn" type="button">—</button>
-        </div>
-      </section>
 
       <!-- LeetCode Section Workspace -->
       <div id="leetcodeWorkspace" hidden>
@@ -364,8 +334,14 @@
         </section>
 
         <div class="view-meta">
-          <h1 id="viewTitle" class="view-title">All Chapters</h1>
-          <span id="viewCount" class="view-count mono">450 entries</span>
+          <div style="display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;">
+            <h1 id="viewTitle" class="view-title">All Chapters</h1>
+            <span id="viewCount" class="view-count mono">450 entries</span>
+          </div>
+          <div class="suggestion-pill mono" id="suggestionPill" style="font-size:12px;">
+            <span id="suggestionLabel" class="pill-label">Next:</span>
+            <button id="suggestedTopicBtn" class="link-btn" type="button">—</button>
+          </div>
         </div>
 
         <div id="problemContainer" class="problem-container"></div>
@@ -469,6 +445,12 @@
         <button id="backupNowBtn" class="btn btn-ghost" type="button">Backup Now</button>
         <button id="checkUpdatesBtn" class="btn btn-ghost" type="button">Check Updates</button>
         <button id="openBackupsFolderBtn" class="btn btn-ghost" type="button">Backups Folder</button>
+        <button id="exportBtn" class="btn btn-ghost" type="button" title="Export entire notebook backup as JSON">Export JSON</button>
+        <label class="btn btn-ghost file-btn" title="Import notebook backup JSON">
+          Import JSON
+          <input id="importInput" type="file" accept="application/json" hidden />
+        </label>
+        <button id="resetBtn" class="btn btn-ghost danger-hover" type="button" title="Reset LeetCode baseline">Reset LeetCode</button>
         <button id="cloudSignOutBtn" class="btn btn-ghost danger-hover" type="button" hidden>Sign Out</button>
       </div>
     </div>

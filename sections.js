@@ -94,6 +94,7 @@
       saveLocalMirror,
       saveHttpState,
       getQuery,
+      getActiveSection,
       todayStr,
       showToast,
       isDesktop,
@@ -118,6 +119,8 @@
     let lbSortBy = "honor_total";
     let lbSelectedId = null;
     let lbState = { loading: false, fetchedAt: 0, players: [], currentUserId: null, error: "" };
+    let lbFetchToken = 0;
+    let healthCfgOpen = false;
     let scratchSaveTimer = null;
     let projectNoteTimer = null;
     let flushPendingScratch = null;
@@ -230,59 +233,7 @@
         (hScore.met === hScore.total ? 1 : 0);
       const readyPct = Math.round((checksDone / checksTotal) * 100);
 
-      sidebarEl.innerHTML = `
-        <section class="summary-card corner-ornate">
-          <div class="ring-row">
-            <div class="ring-wrap">
-              <svg class="progress-ring" viewBox="0 0 100 100" aria-hidden="true">
-                <circle class="ring-track" cx="50" cy="50" r="42"></circle>
-                <circle class="ring-fill" cx="50" cy="50" r="42" style="stroke-dashoffset:${263.89 * (1 - readyPct / 100)}"></circle>
-              </svg>
-              <div class="ring-center">
-                <span class="ring-pct">${readyPct}%</span>
-                <span class="ring-label">Today</span>
-              </div>
-            </div>
-            <div class="ring-stats">
-              <div class="stat-big">${fmtStudy(study.todaySec)}</div>
-              <div class="stat-sub">studied today</div>
-              <div class="stat-sub" style="margin-top:4px;">LC ${lcTodayMet}/${quota} · Health ${hScore.met}/${hScore.total}</div>
-            </div>
-          </div>
-        </section>
-
-        <div class="topics-header"><span>Today Snapshot</span></div>
-        <nav class="topic-nav">
-          <button class="topic-item" data-today-go="leetcode">
-            <div class="topic-item-top">
-              <span class="topic-item-name">LeetCode Quota</span>
-              <span class="topic-item-count">${lcTodayMet}/${quota}</span>
-            </div>
-          </button>
-          <button class="topic-item" data-today-go="daily">
-            <div class="topic-item-top">
-              <span class="topic-item-name">Daily Goals</span>
-              <span class="topic-item-count">${tonightDone}/${tonightTasks.length}</span>
-            </div>
-          </button>
-          <button class="topic-item" data-today-go="health">
-            <div class="topic-item-top">
-              <span class="topic-item-name">Health Pillars</span>
-              <span class="topic-item-count">${hScore.met}/${hScore.total}</span>
-            </div>
-          </button>
-          <button class="topic-item" data-today-go="longterm">
-            <div class="topic-item-top">
-              <span class="topic-item-name">Long-Term Goals</span>
-              <span class="topic-item-count">${(s.longTermGoals || []).filter((g) => !g.done).length} active</span>
-            </div>
-          </button>
-        </nav>
-      `;
-
-      sidebarEl.querySelectorAll("[data-today-go]").forEach((btn) => {
-        btn.addEventListener("click", () => navigateTo(btn.dataset.todayGo));
-      });
+      sidebarEl.innerHTML = "";
 
       const shownClockSec = tState.mode === "countdown" ? tState.remainingSec : tState.elapsedSec;
       const totalBlockSec = tState.mode === "countdown" ? Math.max(1, tState.presetMin * 60) : 3600;
@@ -297,14 +248,14 @@
 
       mainEl.innerHTML = `
         <div class="view-meta">
-          <h1 class="view-title">Today · Execution Ledger</h1>
+          <h1 class="view-title">Today</h1>
           <span class="view-count mono">${today} · ${esc(s.username || "Holder")}</span>
         </div>
 
         <section class="today-cockpit-grid">
           <div class="today-col">
-            <!-- Study Timer & Totals -->
-            <div class="cockpit-card timer-shell corner-ornate">
+            <!-- Study Timer -->
+            <div class="cockpit-card timer-shell">
               <div class="cockpit-head">
                 <div class="cockpit-title">
                   <span id="todayTimerDot" class="timer-dot ${tState.running ? "running" : ""}"></span>
@@ -345,37 +296,19 @@
                     <button id="todayTimerResetBtn" type="button" class="btn btn-ghost">Reset</button>
                   </div>
                 </div>
-                <input id="todayTimerLabel" class="timer-label-input" type="text" maxlength="60" value="${esc(tState.label)}" placeholder="Focusing on... (e.g. Graphs, System Build, Notes)" />
-                <div class="study-totals-strip">
-                  <div class="study-mini-tile">
-                    <span class="study-mini-lbl">Today</span>
-                    <span class="study-mini-val">${fmtStudy(study.todaySec)}</span>
-                  </div>
-                  <div class="study-mini-tile">
-                    <span class="study-mini-lbl">Week</span>
-                    <span class="study-mini-val">${fmtStudy(study.weekSec)}</span>
-                  </div>
-                  <div class="study-mini-tile">
-                    <span class="study-mini-lbl">Month</span>
-                    <span class="study-mini-val">${fmtStudy(study.monthSec)}</span>
-                  </div>
-                  <div class="study-mini-tile">
-                    <span class="study-mini-lbl">Year</span>
-                    <span class="study-mini-val">${fmtStudy(study.yearSec)}</span>
-                  </div>
-                  <div class="study-mini-tile">
-                    <span class="study-mini-lbl">All Time</span>
-                    <span class="study-mini-val">${fmtStudy(study.totalSec)}</span>
-                  </div>
+                <input id="todayTimerLabel" class="timer-label-input" type="text" maxlength="60" value="${esc(tState.label)}" placeholder="Focusing on... (optional note)" />
+                <div class="study-inline-meta mono">
+                  <span>Today: <strong>${fmtStudy(study.todaySec)}</strong></span>
+                  <span>All Time: <strong>${fmtStudy(study.totalSec)}</strong></span>
                 </div>
               </div>
             </div>
 
             <!-- Today's Daily Goals -->
-            <div class="cockpit-card corner-ornate">
+            <div class="cockpit-card">
               <div class="cockpit-head">
-                <div class="cockpit-title">Daily Goals (${tonightDone}/${tonightTasks.length})</div>
-                <button type="button" class="link-btn" data-today-link="daily">All Goals →</button>
+                <div class="cockpit-title">Daily Goals <span class="mono" style="font-size:12px;color:var(--text-muted);font-weight:500;">(${tonightDone}/${tonightTasks.length})</span></div>
+                <button type="button" class="link-btn" data-today-link="daily">All →</button>
               </div>
               <div class="cockpit-body">
                 <form id="todayQuickGoalForm" style="display:flex;gap:8px;">
@@ -384,8 +317,8 @@
                 </form>
                 ${
                   tonightTasks.length === 0
-                    ? `<div style="font-size:12.5px;color:var(--text-dim);padding:6px 2px;">No goals added for today yet.</div>`
-                    : `<div class="problem-list" style="border:1px solid var(--border);border-radius:10px;overflow:hidden;">
+                    ? `<div style="font-size:12.5px;color:var(--text-dim);padding:4px 2px;">No goals for today yet.</div>`
+                    : `<div class="problem-list" style="border:1px solid var(--border);border-radius:8px;overflow:hidden;">
                         ${tonightTasks
                           .slice(0, 7)
                           .map(
@@ -407,11 +340,11 @@
           </div>
 
           <div class="today-col">
-            <!-- Today's 1-2 LeetCode Targets -->
-            <div class="cockpit-card corner-ornate">
-              <div class="cockpit-head">
-                <div class="cockpit-title">Next LeetCode Targets (${lcTodayMet}/${quota})</div>
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <!-- Today's 1-3 LeetCode Targets -->
+            <div class="cockpit-card">
+              <div class="cockpit-head" style="flex-wrap:wrap;">
+                <div class="cockpit-title">Next LeetCode Targets <span class="mono" style="font-size:12px;color:var(--text-muted);font-weight:500;">(${lcTodayMet}/${quota})</span></div>
+                <div style="display:flex;align-items:center;gap:5px;">
                   ${["250", "450"]
                     .map(
                       (tr) =>
@@ -422,10 +355,10 @@
                   ${[1, 2, 3]
                     .map(
                       (qNum) =>
-                        `<button type="button" class="chip ${quota === qNum ? "active" : ""}" data-lc-quota="${qNum}" style="padding:3px 9px;font-size:11.5px;">${qNum}</button>`
+                        `<button type="button" class="chip ${quota === qNum ? "active" : ""}" data-lc-quota="${qNum}" style="padding:3px 8px;font-size:11px;">${qNum}</button>`
                     )
                     .join("")}
-                  <button type="button" class="chip" id="swapTodayLcBtn" style="padding:3px 9px;font-size:11.5px;" title="Cycle next problems">↻</button>
+                  <button type="button" class="chip" id="swapTodayLcBtn" style="padding:3px 8px;font-size:11px;" title="Cycle next problems">↻</button>
                 </div>
               </div>
               <div class="cockpit-body" style="padding:0;">
@@ -470,10 +403,10 @@
             </div>
 
             <!-- Today's Health Targets -->
-            <div class="cockpit-card corner-ornate">
+            <div class="cockpit-card">
               <div class="cockpit-head">
-                <div class="cockpit-title">Today's Health (${hScore.met}/${hScore.total})</div>
-                <button type="button" class="link-btn" data-today-link="health">Set Targets →</button>
+                <div class="cockpit-title">Today's Health <span class="mono" style="font-size:12px;color:var(--text-muted);font-weight:500;">(${hScore.met}/${hScore.total})</span></div>
+                <button type="button" class="link-btn" data-today-link="health">Targets →</button>
               </div>
               <div class="cockpit-body">
                 <div class="health-quick-list">
@@ -747,49 +680,7 @@
         .slice()
         .sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"));
 
-      sidebarEl.innerHTML = `
-        <section class="summary-card corner-ornate">
-          <div class="ring-row">
-            <div class="ring-wrap">
-              <svg class="progress-ring" viewBox="0 0 100 100" aria-hidden="true">
-                <circle class="ring-track" cx="50" cy="50" r="42"></circle>
-                <circle class="ring-fill" cx="50" cy="50" r="42" style="stroke-dashoffset:${263.89 * (1 - overallPct / 100)}"></circle>
-              </svg>
-              <div class="ring-center">
-                <span class="ring-pct">${overallPct}%</span>
-                <span class="ring-label">Total</span>
-              </div>
-            </div>
-            <div class="ring-stats">
-              <div class="stat-big">${overallDone}<span class="stat-denom"> / ${overallTotal}</span></div>
-              <div class="stat-sub">${activeDays} active days (12w)</div>
-              <div class="stat-rank mono">Streak: ${streak} day${streak === 1 ? "" : "s"}</div>
-            </div>
-          </div>
-        </section>
-        <div class="topics-header"><span>Quick Jump</span></div>
-        <nav class="topic-nav">
-          <button class="topic-item" data-dash-go="today">
-            <div class="topic-item-top"><span class="topic-item-name">Today Cockpit</span><span class="topic-item-count">${fmtStudy(study.todaySec)}</span></div>
-          </button>
-          <button class="topic-item" data-dash-go="leetcode">
-            <div class="topic-item-top"><span class="topic-item-name">LeetCode Chapters</span><span class="topic-item-count">${lcDone}/${lcProblems.length}</span></div>
-          </button>
-          <button class="topic-item" data-dash-go="daily">
-            <div class="topic-item-top"><span class="topic-item-name">Daily Goals</span><span class="topic-item-count">${dailyDone}/${daily.length}</span></div>
-          </button>
-          <button class="topic-item" data-dash-go="longterm">
-            <div class="topic-item-top"><span class="topic-item-name">Long-Term Goals</span><span class="topic-item-count">${ltDone}/${ltGoals.length}</span></div>
-          </button>
-          <button class="topic-item" data-dash-go="health">
-            <div class="topic-item-top"><span class="topic-item-name">Health Pillars</span><span class="topic-item-count">${hToday.met}/${hToday.total}</span></div>
-          </button>
-        </nav>
-      `;
-
-      sidebarEl.querySelectorAll("[data-dash-go]").forEach((btn) => {
-        btn.addEventListener("click", () => navigateTo(btn.dataset.dashGo));
-      });
+      sidebarEl.innerHTML = "";
 
       mainEl.innerHTML = `
         <div class="view-meta">
@@ -998,33 +889,7 @@
         Backlog: "Later",
       };
 
-      sidebarEl.innerHTML = `
-        <section class="summary-card corner-ornate">
-          <div class="stat-big">${counts.done}<span class="stat-denom"> / ${counts.all}</span></div>
-          <div class="stat-sub">${counts.all - counts.done} open daily goals</div>
-        </section>
-        <div class="topics-header"><span>Schedule</span></div>
-        <nav class="topic-nav">
-          ${["all", "Today", "Upcoming", "Backlog"]
-            .map(
-              (b) => `
-            <button class="topic-item ${dailyBucketFilter === b ? "active" : ""}" data-daily-bucket="${b}">
-              <div class="topic-item-top">
-                <span class="topic-item-name">${bucketLabels[b]}</span>
-                <span class="topic-item-count">${counts[b]}</span>
-              </div>
-            </button>`
-            )
-            .join("")}
-        </nav>
-      `;
-
-      sidebarEl.querySelectorAll("[data-daily-bucket]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          dailyBucketFilter = btn.dataset.dailyBucket;
-          renderDaily(sidebarEl, mainEl);
-        });
-      });
+      sidebarEl.innerHTML = "";
 
       const filtered = tasks.filter((t) => {
         if (dailyBucketFilter !== "all" && t.bucket !== dailyBucketFilter) return false;
@@ -1053,7 +918,15 @@
 
         <section class="filters-bar">
           <div class="filter-group">
-            <button class="chip ${dailyStatusFilter === "all" ? "active" : ""}" data-dstatus="all">All (${tasks.length})</button>
+            ${["all", "Today", "Upcoming", "Backlog"]
+              .map(
+                (b) =>
+                  `<button class="chip ${dailyBucketFilter === b ? "active" : ""}" data-daily-bucket="${b}">${b === "all" ? "All" : bucketLabels[b]} (${counts[b]})</button>`
+              )
+              .join("")}
+          </div>
+          <div class="filter-group">
+            <button class="chip ${dailyStatusFilter === "all" ? "active" : ""}" data-dstatus="all">Any</button>
             <button class="chip ${dailyStatusFilter === "alive" ? "active" : ""}" data-dstatus="alive">Open (${counts.all - counts.done})</button>
             <button class="chip ${dailyStatusFilter === "done" ? "active" : ""}" data-dstatus="done">Done (${counts.done})</button>
           </div>
@@ -1115,6 +988,13 @@
         renderBadges();
       });
 
+      mainEl.querySelectorAll("[data-daily-bucket]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          dailyBucketFilter = btn.dataset.dailyBucket;
+          renderDaily(sidebarEl, mainEl);
+        });
+      });
+
       mainEl.querySelectorAll("[data-dstatus]").forEach((btn) => {
         btn.addEventListener("click", () => {
           dailyStatusFilter = btn.dataset.dstatus;
@@ -1161,34 +1041,7 @@
       const horizons = ["all", "Weekly", "Monthly", "6 Months", "1 Year", "Custom"];
       const doneTotal = goals.filter((g) => g.done).length;
 
-      sidebarEl.innerHTML = `
-        <section class="summary-card corner-ornate">
-          <div class="stat-big">${doneTotal}<span class="stat-denom"> / ${goals.length}</span></div>
-          <div class="stat-sub">${goals.length - doneTotal} active long-term goals</div>
-        </section>
-        <div class="topics-header"><span>Horizons</span></div>
-        <nav class="topic-nav">
-          ${horizons
-            .map((h) => {
-              const cnt = h === "all" ? goals.length : goals.filter((g) => g.horizon === h).length;
-              return `
-                <button class="topic-item ${ltHorizonFilter === h ? "active" : ""}" data-lt-hor="${h}">
-                  <div class="topic-item-top">
-                    <span class="topic-item-name">${h === "all" ? "All Horizons" : h}</span>
-                    <span class="topic-item-count">${cnt}</span>
-                  </div>
-                </button>`;
-            })
-            .join("")}
-        </nav>
-      `;
-
-      sidebarEl.querySelectorAll("[data-lt-hor]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          ltHorizonFilter = btn.dataset.ltHor;
-          renderLongTerm(sidebarEl, mainEl);
-        });
-      });
+      sidebarEl.innerHTML = "";
 
       const defaultDeadlineForHorizon = (h) => {
         if (h === "Weekly") return isoOffset(7);
@@ -1239,6 +1092,14 @@
         </form>
 
         <section class="filters-bar">
+          <div class="filter-group">
+            ${horizons
+              .map(
+                (h) =>
+                  `<button class="chip ${ltHorizonFilter === h ? "active" : ""}" data-lt-hor="${h}">${h === "all" ? "All Horizons" : h}</button>`
+              )
+              .join("")}
+          </div>
           <div class="filter-group">
             <button class="chip ${ltStatusFilter === "active" ? "active" : ""}" data-lt-status="active">Active (${goals.length - doneTotal})</button>
             <button class="chip ${ltStatusFilter === "done" ? "active" : ""}" data-lt-status="done">Completed (${doneTotal})</button>
@@ -1327,6 +1188,13 @@
         renderBadges();
       });
 
+      mainEl.querySelectorAll("[data-lt-hor]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          ltHorizonFilter = btn.dataset.ltHor;
+          renderLongTerm(sidebarEl, mainEl);
+        });
+      });
+
       mainEl.querySelectorAll("[data-lt-status]").forEach((btn) => {
         btn.addEventListener("click", () => {
           ltStatusFilter = btn.dataset.ltStatus;
@@ -1409,66 +1277,7 @@
       const score = countHealthTargetsMet(cfg, log);
       const pct = Math.round((score.met / score.total) * 100);
 
-      sidebarEl.innerHTML = `
-        <section class="summary-card corner-ornate">
-          <div class="ring-row">
-            <div class="ring-wrap">
-              <svg class="progress-ring" viewBox="0 0 100 100" aria-hidden="true">
-                <circle class="ring-track" cx="50" cy="50" r="42"></circle>
-                <circle class="ring-fill" cx="50" cy="50" r="42" style="stroke-dashoffset:${263.89 * (1 - pct / 100)}"></circle>
-              </svg>
-              <div class="ring-center">
-                <span class="ring-pct">${pct}%</span>
-                <span class="ring-label">Vitality</span>
-              </div>
-            </div>
-            <div class="ring-stats">
-              <div class="stat-big">${score.met}<span class="stat-denom"> / ${score.total}</span></div>
-              <div class="stat-sub">targets met today</div>
-            </div>
-          </div>
-        </section>
-
-        <div class="topics-header"><span>Daily Targets</span></div>
-        <form id="healthCfgForm" class="compose-card" style="padding:12px;gap:10px;flex-direction:column;">
-          <label class="field">
-            <span>Meals / Day</span>
-            <input id="cfgMeals" class="compose-input" type="number" min="1" max="8" step="1" value="${cfg.mealsTarget}" />
-          </label>
-          <label class="field">
-            <span>Water (Litres)</span>
-            <input id="cfgWater" class="compose-input" type="number" min="0.5" max="10" step="0.25" value="${cfg.waterTargetL}" />
-          </label>
-          <label class="field">
-            <span>Sleep (Hours)</span>
-            <input id="cfgSleep" class="compose-input" type="number" min="3" max="14" step="0.5" value="${cfg.sleepTargetH}" />
-          </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-muted);cursor:pointer;">
-            <input id="cfgExEnabled" type="checkbox" ${cfg.exerciseEnabled ? "checked" : ""} />
-            <span>Track Exercise (Optional)</span>
-          </label>
-          <input id="cfgExLabel" class="compose-input" type="text" placeholder="Exercise label..." value="${esc(cfg.exerciseLabel || "Workout / Walk")}" />
-          <button type="submit" class="btn btn-primary" style="width:100%;">Save Targets</button>
-        </form>
-      `;
-
-      sidebarEl.querySelector("#healthCfgForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const cur = getState();
-        const nextCfg = {
-          mealsTarget: Math.max(1, parseInt(sidebarEl.querySelector("#cfgMeals").value, 10) || 2),
-          waterTargetL: Math.max(0.5, parseFloat(sidebarEl.querySelector("#cfgWater").value) || 3),
-          sleepTargetH: Math.max(1, parseFloat(sidebarEl.querySelector("#cfgSleep").value) || 7.5),
-          exerciseEnabled: sidebarEl.querySelector("#cfgExEnabled").checked,
-          exerciseLabel: sidebarEl.querySelector("#cfgExLabel").value.trim() || "Workout / Walk",
-        };
-        cur.healthConfig = nextCfg;
-        saveLocalMirror();
-        renderBadges();
-        renderHealth(sidebarEl, mainEl);
-        await sync("setHealthConfig", nextCfg);
-        showToast("Health targets updated");
-      });
+      sidebarEl.innerHTML = "";
 
       const historyDays = [];
       for (let i = 0; i < 14; i++) {
@@ -1481,9 +1290,38 @@
 
       mainEl.innerHTML = `
         <div class="view-meta">
-          <h1 class="view-title">Health · Body &amp; Discipline (${today})</h1>
-          <span class="view-count mono">${score.met}/${score.total} targets met</span>
+          <h1 class="view-title">Health · ${today}</h1>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="view-count mono">${score.met}/${score.total} targets met</span>
+            <button type="button" id="toggleHealthCfgBtn" class="btn btn-ghost" style="padding:5px 11px;font-size:12px;">
+              ${healthCfgOpen ? "Hide Targets" : "Edit Targets"}
+            </button>
+          </div>
         </div>
+
+        <form id="healthCfgForm" class="compose-card" ${healthCfgOpen ? "" : "hidden"}>
+          <label class="field" style="min-width:110px;">
+            <span>Meals / Day</span>
+            <input id="cfgMeals" class="compose-input" type="number" min="1" max="8" step="1" value="${cfg.mealsTarget}" />
+          </label>
+          <label class="field" style="min-width:110px;">
+            <span>Water (L)</span>
+            <input id="cfgWater" class="compose-input" type="number" min="0.5" max="10" step="0.25" value="${cfg.waterTargetL}" />
+          </label>
+          <label class="field" style="min-width:110px;">
+            <span>Sleep (Hrs)</span>
+            <input id="cfgSleep" class="compose-input" type="number" min="3" max="14" step="0.5" value="${cfg.sleepTargetH}" />
+          </label>
+          <label class="field compose-grow" style="min-width:150px;">
+            <span>Exercise Goal</span>
+            <input id="cfgExLabel" class="compose-input" type="text" placeholder="Exercise label..." value="${esc(cfg.exerciseLabel || "Workout / Walk")}" />
+          </label>
+          <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-muted);cursor:pointer;align-self:flex-end;padding-bottom:8px;">
+            <input id="cfgExEnabled" type="checkbox" ${cfg.exerciseEnabled ? "checked" : ""} />
+            <span>Track Exercise</span>
+          </label>
+          <button type="submit" class="btn btn-primary" style="align-self:flex-end;">Save Targets</button>
+        </form>
 
         <section class="health-pillars-grid">
           <div class="health-card corner-ornate ${log.meals >= cfg.mealsTarget ? "met" : ""}">
@@ -1581,6 +1419,30 @@
           </div>
         </section>
       `;
+
+      mainEl.querySelector("#toggleHealthCfgBtn").addEventListener("click", () => {
+        healthCfgOpen = !healthCfgOpen;
+        renderHealth(sidebarEl, mainEl);
+      });
+
+      mainEl.querySelector("#healthCfgForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cur = getState();
+        const nextCfg = {
+          mealsTarget: Math.max(1, parseInt(mainEl.querySelector("#cfgMeals").value, 10) || 2),
+          waterTargetL: Math.max(0.5, parseFloat(mainEl.querySelector("#cfgWater").value) || 3),
+          sleepTargetH: Math.max(1, parseFloat(mainEl.querySelector("#cfgSleep").value) || 7.5),
+          exerciseEnabled: mainEl.querySelector("#cfgExEnabled").checked,
+          exerciseLabel: mainEl.querySelector("#cfgExLabel").value.trim() || "Workout / Walk",
+        };
+        cur.healthConfig = nextCfg;
+        healthCfgOpen = false;
+        saveLocalMirror();
+        renderBadges();
+        renderHealth(sidebarEl, mainEl);
+        await sync("setHealthConfig", nextCfg);
+        showToast("Health targets updated");
+      });
 
       mainEl.querySelectorAll("[data-h-meal]").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -2031,9 +1893,9 @@
     // 7. LEADERBOARD & DETAILED BUDDY HONOR PROFILES
     async function refreshLeaderboardData(sidebarEl, mainEl, alsoPush = false) {
       if (!cloud || lbState.loading) return;
+      const myToken = ++lbFetchToken;
       lbState.loading = true;
       lbState.error = "";
-      renderLeaderboard(sidebarEl, mainEl, true);
       try {
         if (alsoPush && cloud.syncNow) {
           await cloud.syncNow();
@@ -2054,6 +1916,9 @@
         lbState.loading = false;
         lbState.error = err?.message || "Failed to load leaderboard";
       }
+      if ((typeof getActiveSection === "function" && getActiveSection() !== "leaderboard") || myToken !== lbFetchToken) {
+        return;
+      }
       renderLeaderboard(sidebarEl, mainEl, true);
     }
 
@@ -2063,7 +1928,11 @@
       const localHonor = cloud?.computeLocalHonor ? cloud.computeLocalHonor() : { honorTotal: 0 };
 
       if (!skipAutoFetch && isDesktop && auth.signedIn && Date.now() - lbState.fetchedAt > 15000 && !lbState.loading) {
-        refreshLeaderboardData(sidebarEl, mainEl, true);
+        queueMicrotask(() => {
+          if (!getActiveSection || getActiveSection() === "leaderboard") {
+            refreshLeaderboardData(sidebarEl, mainEl, true);
+          }
+        });
       }
 
       const sorters = [
@@ -2084,17 +1953,10 @@
       const me = players.find((p) => p.user_id === lbState.currentUserId);
 
       sidebarEl.innerHTML = `
-        <section class="summary-card corner-ornate">
-          <div class="stat-big">${me ? me.honor_total : localHonor.honorTotal} <span class="stat-denom">Honor</span></div>
-          <div class="stat-sub">${esc(me?.honor_rank || "Investigator")} · ${esc(s.username || "Holder")}</div>
-          ${
-            me
-              ? `<div class="stat-sub" style="margin-top:6px;">7d Honor: <strong class="mono">${me.honor_week}</strong> · Missed: <strong class="mono">${me.missed_days_7}d</strong></div>`
-              : `<div class="stat-sub" style="margin-top:6px;">Every pillar = equal points (25 each/day)</div>`
-          }
-        </section>
-
-        <div class="topics-header"><span>Sort Standings</span></div>
+        <div class="topics-header">
+          <span>Sort Standings</span>
+          <span class="mono">${me ? me.honor_total : localHonor.honorTotal} pts</span>
+        </div>
         <nav class="topic-nav">
           ${sorters
             .map(
