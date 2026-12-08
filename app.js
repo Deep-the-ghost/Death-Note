@@ -17,6 +17,11 @@
       theme: "deathnote",
       questionTrack: "450",
       dailyLcQuota: 2,
+      srsEnabled: true,
+      srsData: {},
+      problemConfidence: {},
+      restDates: [],
+      timerSoundEnabled: true,
       healthConfig: {
         mealsTarget: 2,
         waterTargetL: 3.0,
@@ -61,6 +66,14 @@
           : "deathnote",
       questionTrack: parsed?.questionTrack === "250" ? "250" : "450",
       dailyLcQuota: Number.isFinite(qRaw) && qRaw >= 1 && qRaw <= 5 ? Math.round(qRaw) : 2,
+      srsEnabled: parsed?.srsEnabled !== undefined ? Boolean(parsed.srsEnabled) : true,
+      srsData: parsed && typeof parsed.srsData === "object" && parsed.srsData ? parsed.srsData : {},
+      problemConfidence:
+        parsed && typeof parsed.problemConfidence === "object" && parsed.problemConfidence
+          ? parsed.problemConfidence
+          : {},
+      restDates: Array.isArray(parsed?.restDates) ? parsed.restDates : [],
+      timerSoundEnabled: parsed?.timerSoundEnabled !== undefined ? Boolean(parsed.timerSoundEnabled) : true,
       healthConfig: {
         mealsTarget: Number(rawCfg.mealsTarget) > 0 ? Number(rawCfg.mealsTarget) : 2,
         waterTargetL: Number(rawCfg.waterTargetL) > 0 ? Number(rawCfg.waterTargetL) : 3.0,
@@ -291,6 +304,8 @@
     drawerLink: document.getElementById("drawerLink"),
     drawerSolvedBtn: document.getElementById("drawerSolvedBtn"),
     drawerReviewBtn: document.getElementById("drawerReviewBtn"),
+    drawerConfidenceRow: document.getElementById("drawerConfidenceRow"),
+    dueFilterBtn: document.getElementById("dueFilterBtn"),
     drawerComplexityGrid: document.getElementById("drawerComplexityGrid"),
     drawerPatternField: document.getElementById("drawerPatternField"),
     drawerBodyLabel: document.getElementById("drawerBodyLabel"),
@@ -741,6 +756,23 @@
     for (const g of s?.longTermGoals || []) if (g?.done && isDt(g.doneDate)) ensure(g.doneDate).goals++;
     for (const p of s?.projectTasks || []) if (p?.done && isDt(p.doneDate)) ensure(p.doneDate).goals++;
 
+    const getWeekKey = (iso) => {
+      const dtObj = new Date(`${iso}T00:00:00`);
+      const day = dtObj.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      dtObj.setDate(dtObj.getDate() + diff);
+      return `${dtObj.getFullYear()}-${String(dtObj.getMonth() + 1).padStart(2, "0")}-${String(dtObj.getDate()).padStart(2, "0")}`;
+    };
+    const validRestSet = new Set();
+    const restWkUsed = new Set();
+    for (const rIso of Array.isArray(s?.restDates) ? [...new Set(s.restDates.filter(isDt))].sort() : []) {
+      const wk = getWeekKey(rIso);
+      if (!restWkUsed.has(wk)) {
+        restWkUsed.add(wk);
+        validRestSet.add(rIso);
+      }
+    }
+
     let honorTotal = pre * 12;
     for (const d of Object.values(days)) {
       honorTotal += Math.round(
@@ -750,7 +782,184 @@
         (d.goals >= 1 ? 25 : 0)
       );
     }
-    return { honorTotal };
+    return { honorTotal, validRestSet };
+  }
+
+  function isoAddDays(baseIso, deltaDays) {
+    const d = baseIso ? new Date(`${baseIso}T00:00:00`) : new Date();
+    d.setDate(d.getDate() + deltaDays);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function isProblemDue(pid, today = todayStr()) {
+    if (state.srsEnabled === false) return false;
+    const key = String(pid);
+    if (!state.solved?.[key]) return false;
+    const entry = state.srsData?.[key];
+    return Boolean(entry && entry.nextDue && entry.nextDue <= today);
+  }
+
+  async function setSrsEnabled(enabled) {
+    state.srsEnabled = Boolean(enabled);
+    if (!state.srsEnabled && statusFilter === "due") statusFilter = "all";
+    saveLocalMirror();
+    renderAll();
+    showToast(state.srsEnabled ? "Spaced Revision: On" : "Spaced Revision: Off");
+    if (IS_DESKTOP && window.lcDesktop?.setSrsEnabled) {
+      window.lcDesktop.setSrsEnabled(state.srsEnabled).catch(() => {});
+    } else if (IS_HTTP) {
+      apiRequest("/api/ui", {
+        method: "PATCH",
+        body: JSON.stringify({ srsEnabled: state.srsEnabled }),
+      }).catch(() => {});
+    }
+  }
+
+  async function advanceSrsReview(id) {
+    const key = String(id);
+    const today = todayStr();
+    const cur = state.srsData?.[key] || { interval: 3, reps: 0 };
+    const nextReps = (Number(cur.reps) || 0) + 1;
+    const ladder = [3, 7, 21, 45];
+    const nextInterval = ladder[Math.min(ladder.length - 1, nextReps)];
+    state.srsData[key] = {
+      interval: nextInterval,
+      reps: nextReps,
+      lastReviewed: today,
+      nextDue: isoAddDays(today, nextInterval),
+    };
+    saveLocalMirror();
+    renderAll();
+    showToast(`Revised! Next review in ${nextInterval}d`);
+    if (IS_DESKTOP && window.lcDesktop?.setSrsData) {
+      window.lcDesktop.setSrsData(state.srsData).catch(() => {});
+    } else if (IS_HTTP) {
+      apiRequest("/api/ui", {
+        method: "PATCH",
+        body: JSON.stringify({ srsData: state.srsData }),
+      }).catch(() => {});
+    }
+  }
+
+  async function setProblemConfidence(id, level) {
+    const key = String(id);
+    const cur = state.problemConfidence?.[key];
+    const next = cur === level ? "" : level;
+    if (next) {
+      state.problemConfidence[key] = next;
+      if (state.srsEnabled !== false && state.solved?.[key]) {
+        const nextInt = next === "redo" ? 1 : next === "hint" ? 3 : 7;
+        state.srsData[key] = {
+          ...(state.srsData?.[key] || { reps: 0 }),
+          interval: nextInt,
+          lastReviewed: todayStr(),
+          nextDue: isoAddDays(todayStr(), nextInt),
+        };
+      }
+    } else {
+      delete state.problemConfidence[key];
+    }
+    saveLocalMirror();
+    renderAll();
+    if (activeDrawerId === id) syncDrawerButtons();
+    if (IS_DESKTOP && window.lcDesktop?.setProblemConfidence) {
+      window.lcDesktop.setProblemConfidence(state.problemConfidence).catch(() => {});
+      if (state.srsData?.[key]) window.lcDesktop.setSrsData(state.srsData).catch(() => {});
+    } else if (IS_HTTP) {
+      apiRequest("/api/ui", {
+        method: "PATCH",
+        body: JSON.stringify({ problemConfidence: state.problemConfidence, srsData: state.srsData }),
+      }).catch(() => {});
+    }
+  }
+
+  async function setTimerSoundEnabled(enabled) {
+    state.timerSoundEnabled = Boolean(enabled);
+    saveLocalMirror();
+    showToast(state.timerSoundEnabled ? "Timer Chime: On" : "Timer Chime: Muted");
+    if (IS_DESKTOP && window.lcDesktop?.setTimerSoundEnabled) {
+      window.lcDesktop.setTimerSoundEnabled(state.timerSoundEnabled).catch(() => {});
+    } else if (IS_HTTP) {
+      apiRequest("/api/ui", {
+        method: "PATCH",
+        body: JSON.stringify({ timerSoundEnabled: state.timerSoundEnabled }),
+      }).catch(() => {});
+    }
+  }
+
+  async function toggleRestDay(targetIso = todayStr()) {
+    const dt = new Date(`${targetIso}T00:00:00`);
+    const day = dt.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    dt.setDate(dt.getDate() + diff);
+    const wkStart = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+    const list = Array.isArray(state.restDates) ? [...state.restDates] : [];
+    const idx = list.indexOf(targetIso);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      state.restDates = list;
+      showToast("Rest day removed");
+    } else {
+      const usedThisWeek = list.some((r) => {
+        const rd = new Date(`${r}T00:00:00`);
+        const rday = rd.getDay();
+        const rdiff = rday === 0 ? -6 : 1 - rday;
+        rd.setDate(rd.getDate() + rdiff);
+        const rw = `${rd.getFullYear()}-${String(rd.getMonth() + 1).padStart(2, "0")}-${String(rd.getDate()).padStart(2, "0")}`;
+        return rw === wkStart;
+      });
+      if (usedThisWeek) {
+        showToast("Weekly limit reached (1 planned rest day per week)");
+        return false;
+      }
+      list.push(targetIso);
+      state.restDates = list.sort();
+      showToast("Rest Day active — streak protected today (1/1 this week)");
+    }
+    saveLocalMirror();
+    renderAll();
+    if (IS_DESKTOP && window.lcDesktop?.setRestDates) {
+      window.lcDesktop.setRestDates(state.restDates).catch(() => {});
+    } else if (IS_HTTP) {
+      apiRequest("/api/ui", {
+        method: "PATCH",
+        body: JSON.stringify({ restDates: state.restDates }),
+      }).catch(() => {});
+    }
+    return true;
+  }
+
+  function playTimerChime() {
+    if (state.timerSoundEnabled === false) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ac = new AudioCtx();
+      const notes = [523.25, 659.25, 783.99];
+      notes.forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const start = ac.currentTime + i * 0.14;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(start);
+        osc.stop(start + 0.58);
+      });
+      setTimeout(() => ac.close().catch(() => {}), 1400);
+    } catch {}
+  }
+
+  function notifyTimerDone(title, body) {
+    try {
+      if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+    } catch {}
   }
 
   // Persistent Lightweight Focus Timer (only runs an interval while active)
@@ -776,8 +985,19 @@
       const sec = timerState.mode === "countdown" ? timerState.remainingSec : timerState.elapsedSec;
       clockEl.textContent = fmtClockShort(sec);
     }
+    if (timerState.running) {
+      const sec = timerState.mode === "countdown" ? timerState.remainingSec : timerState.elapsedSec;
+      document.title = `${fmtClockShort(sec)} · Death Note`;
+    } else {
+      document.title = "Death Note";
+    }
     if (metaEl) {
-      const mLabel = timerState.mode === "countdown" ? `${timerState.presetMin}m Focus Block` : "Open Stopwatch";
+      const mLabel =
+        timerState.mode === "countdown"
+          ? timerState.presetMin === 5
+            ? "5m Break"
+            : `${timerState.presetMin}m Focus Block`
+          : "Open Stopwatch";
       metaEl.textContent = `${mLabel} · unsaved ${fmtStudyShort(timerState.sessionSec)}`;
     }
     if (dotEl) {
@@ -827,14 +1047,30 @@
     },
     start: () => {
       if (timerState.running) return;
+      try {
+        if (typeof Notification !== "undefined" && Notification.permission === "default") {
+          Notification.requestPermission().catch(() => {});
+        }
+      } catch {}
       timerState.running = true;
       timerState.intervalId = setInterval(() => {
         timerState.sessionSec++;
         if (timerState.mode === "countdown") {
           timerState.remainingSec = Math.max(0, timerState.remainingSec - 1);
           if (timerState.remainingSec === 0) {
+            const isBreak = timerState.presetMin === 5;
             timerController.pause();
-            timerController.saveCurrentSession(true);
+            playTimerChime();
+            if (isBreak) {
+              timerState.sessionSec = 0;
+              timerState.remainingSec = 5 * 60;
+              updateTimerDomOnly();
+              showToast("5m Break finished — back to work!");
+              notifyTimerDone("5m Break Complete", "Ready for your next focus block.");
+            } else {
+              notifyTimerDone("Focus Block Complete", "Session logged to Death Note.");
+              timerController.saveCurrentSession(true);
+            }
             return;
           }
         } else {
@@ -962,6 +1198,13 @@
     setQuestionTrack,
     toggleSolved,
     openNotesDrawer,
+    setSrsEnabled,
+    advanceSrsReview,
+    setProblemConfidence,
+    setTimerSoundEnabled,
+    toggleRestDay,
+    isProblemDue,
+    isoAddDays,
     timer: timerController,
     cloud: {
       getAuth: () => cloudAuth,
@@ -975,6 +1218,18 @@
           return { ok: false, signedIn: false, players: [] };
         }
         return window.lcDesktop.cloudFetchLeaderboard();
+      },
+      fetchMessages: async (buddyUserId) => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudFetchMessages) {
+          return { ok: false, messages: [] };
+        }
+        return window.lcDesktop.cloudFetchMessages(buddyUserId);
+      },
+      sendMessage: async (buddyUserId, body, kind = "text") => {
+        if (!IS_DESKTOP || !window.lcDesktop?.cloudSendMessage) {
+          return { ok: false, message: "Sign in on Windows desktop app to send private messages." };
+        }
+        return window.lcDesktop.cloudSendMessage(buddyUserId, body, kind);
       },
       computeLocalHonor: () => computeLocalHonorSummary(state),
     },
@@ -1014,10 +1269,20 @@
     if (nextSolved) {
       state.solved[key] = today;
       justEliminatedId = id;
+      if (state.srsEnabled !== false && !state.srsData?.[key]) {
+        state.srsData[key] = {
+          interval: 3,
+          reps: 0,
+          lastReviewed: today,
+          nextDue: isoAddDays(today, 3),
+        };
+      }
     } else {
       delete state.solved[key];
+      if (state.srsData?.[key]) delete state.srsData[key];
       if (justEliminatedId === id) justEliminatedId = null;
     }
+    const pendingSrsSnapshot = { ...(state.srsData || {}) };
     saveLocalMirror();
     renderAll();
     if (activeDrawerId === id) syncDrawerButtons();
@@ -1030,11 +1295,20 @@
         date: nextSolved ? today : null,
       });
       if (updated) {
-        state = normalizeState(updated, state.username);
+        Object.assign(state, normalizeState(updated, state.username));
+        state.srsData = pendingSrsSnapshot;
         saveLocalMirror();
         setSyncIndicator(true, IS_DESKTOP ? "SQLite Synced" : "Backend Synced");
         renderAll();
         if (activeDrawerId === id) syncDrawerButtons();
+      }
+      if (IS_DESKTOP && window.lcDesktop?.setSrsData) {
+        window.lcDesktop.setSrsData(state.srsData).catch(() => {});
+      } else if (IS_HTTP) {
+        apiRequest("/api/ui", {
+          method: "PATCH",
+          body: JSON.stringify({ srsData: state.srsData }),
+        }).catch(() => {});
       }
     } catch {
       if (backendConnected) {
@@ -1217,6 +1491,7 @@
       if (statusFilter === "solved" && !isSolved(p.id)) return false;
       if (statusFilter === "todo" && isSolved(p.id)) return false;
       if (statusFilter === "review" && !state.review[String(p.id)]) return false;
+      if (statusFilter === "due" && !isProblemDue(p.id)) return false;
       if (q) {
         const hay = `${p.id} ${p.title} ${p.topic}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1247,6 +1522,9 @@
     const rev = Boolean(state.review[key]);
     const note = state.notes[key];
     const hasNote = Boolean(note && (note.body || note.pattern || note.time || note.space));
+    const conf = state.problemConfidence?.[key] || "";
+    const confLabel = conf === "cold" ? "Cold" : conf === "hint" ? "Hint" : conf === "redo" ? "Redo" : "";
+    const dueNow = isProblemDue(p.id);
 
     return `
       <div class="problem-row ${solved ? "is-solved" : ""} ${flashClass}" data-prob-id="${p.id}">
@@ -1257,6 +1535,8 @@
         <div class="prob-main">
           <a class="problem-link" href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener noreferrer">${p.title}</a>
           ${solved ? `<span class="elim-tag">${formatElimDate(state.solved[key])}</span>` : ""}
+          ${confLabel ? `<span class="conf-pill conf-${conf}">${confLabel}</span>` : ""}
+          ${dueNow ? `<span class="due-pill">Due Review</span>` : ""}
           ${showTopicTag ? `<span class="prob-topic-tag">${p.topic.replace(/^\d+\.\s*/, "")}</span>` : ""}
         </div>
         <span class="diff-pill diff-${p.difficulty}">${p.difficulty}</span>
@@ -1272,6 +1552,14 @@
   }
 
   function renderProblems() {
+    if (els.dueFilterBtn) {
+      const srsOn = state.srsEnabled !== false;
+      els.dueFilterBtn.hidden = !srsOn;
+      if (srsOn) {
+        const dueCnt = getTrackProblems().filter((p) => isProblemDue(p.id)).length;
+        els.dueFilterBtn.textContent = dueCnt > 0 ? `Due (${dueCnt})` : "Due";
+      }
+    }
     const filtered = getFilteredProblems();
     const topicObj = topics.find((t) => t.id === activeTopicId);
     els.viewTitle.textContent = topicObj ? topicObj.name : "All Chapters";
@@ -1368,6 +1656,12 @@
     els.drawerSolvedBtn.classList.toggle("active-toggle", solved);
     els.drawerReviewBtn.textContent = rev ? "Flagged to Revisit" : "Revisit";
     els.drawerReviewBtn.classList.toggle("active-toggle", rev);
+    if (els.drawerConfidenceRow) {
+      const conf = state.problemConfidence?.[key] || "";
+      els.drawerConfidenceRow.querySelectorAll("[data-conf]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.conf === conf);
+      });
+    }
   }
 
   function openNotesDrawer(id) {
@@ -1969,6 +2263,13 @@
     if (!activeDrawerId) return;
     await toggleReview(activeDrawerId);
   });
+  if (els.drawerConfidenceRow) {
+    els.drawerConfidenceRow.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-conf]");
+      if (!btn || !activeDrawerId) return;
+      await setProblemConfidence(activeDrawerId, btn.dataset.conf);
+    });
+  }
   [els.noteTime, els.noteSpace, els.notePattern, els.noteBody].forEach((input) => {
     input.addEventListener("input", persistDrawerNote);
   });

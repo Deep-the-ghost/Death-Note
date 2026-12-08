@@ -177,11 +177,36 @@ function computeHonorMetrics(state, problemMeta) {
   let activeDays7 = 0;
   let healthWeekMetSum = 0;
 
+  // Weekly Rest Day helper: max 1 planned rest day allowed per ISO week (Mon-Sun)
+  const getWeekKey = (iso) => {
+    const dtObj = new Date(`${iso}T00:00:00`);
+    const day = dtObj.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    dtObj.setDate(dtObj.getDate() + diff);
+    const y = dtObj.getFullYear();
+    const m = String(dtObj.getMonth() + 1).padStart(2, "0");
+    const dNum = String(dtObj.getDate()).padStart(2, "0");
+    return `${y}-${m}-${dNum}`;
+  };
+  const validRestSet = new Set();
+  const restWeekUsed = new Set();
+  const sortedRestDates = Array.isArray(state?.restDates)
+    ? [...new Set(state.restDates.filter(isDate))].sort()
+    : [];
+  for (const rIso of sortedRestDates) {
+    const wk = getWeekKey(rIso);
+    if (!restWeekUsed.has(wk)) {
+      restWeekUsed.add(wk);
+      validRestSet.add(rIso);
+    }
+  }
+
   for (let i = -6; i <= 0; i++) {
     const dt = localIsoOffset(i);
     const d = dayMap[dt] || { lc: 0, studySec: 0, healthMet: 0, goals: 0 };
     const dayHonor = scoreDay(d);
-    const missed = dayHonor < 15 && d.lc === 0 && d.studySec < 300 && d.healthMet === 0 && d.goals === 0;
+    const isRest = validRestSet.has(dt);
+    const missed = !isRest && dayHonor < 15 && d.lc === 0 && d.studySec < 300 && d.healthMet === 0 && d.goals === 0;
     if (missed) {
       missedDates7.push(dt);
     } else {
@@ -198,6 +223,7 @@ function computeHonorMetrics(state, problemMeta) {
       goalsDone: d.goals,
       honor: dayHonor,
       missed,
+      rest: isRest,
     });
   }
 
@@ -208,7 +234,9 @@ function computeHonorMetrics(state, problemMeta) {
   for (let i = 0; i < 60; i++) {
     const dt = localIsoOffset(-i);
     const d = dayMap[dt];
-    const hasActivity = d && (d.lc > 0 || d.studySec >= 300 || d.healthMet > 0 || d.goals > 0);
+    const hasActivity =
+      validRestSet.has(dt) ||
+      (d && (d.lc > 0 || d.studySec >= 300 || d.healthMet > 0 || d.goals > 0));
     if (hasActivity) {
       streakDays++;
     } else if (i === 0) {
@@ -241,6 +269,7 @@ function computeHonorMetrics(state, problemMeta) {
     active_days_7: activeDays7,
     missed_days_7: missedDates7.length,
     missed_dates_7: missedDates7,
+    rest_dates: [...validRestSet],
     streak_days: streakDays,
     week_breakdown: weekBreakdown,
     recent_activity: recentActivity.slice(0, 10),
@@ -490,6 +519,64 @@ class CloudManager {
       currentUserId: auth.user.id,
       players: data || [],
     };
+  }
+
+  async fetchPrivateMessages(buddyUserId) {
+    const auth = await this.getAuthStatus();
+    if (!auth.signedIn || !buddyUserId) {
+      return { ok: false, messages: [] };
+    }
+    const me = auth.user.id;
+    const buddy = String(buddyUserId).trim();
+    if (!buddy || buddy === me) {
+      return { ok: true, messages: [] };
+    }
+    try {
+      const { data, error } = await this.supabase
+        .from("private_messages")
+        .select("id, sender_id, recipient_id, kind, body, created_at")
+        .or(`and(sender_id.eq.${me},recipient_id.eq.${buddy}),and(sender_id.eq.${buddy},recipient_id.eq.${me})`)
+        .order("created_at", { ascending: true })
+        .limit(80);
+      if (error) {
+        return { ok: false, message: error.message, messages: [] };
+      }
+      return { ok: true, currentUserId: me, messages: data || [] };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Failed to load messages", messages: [] };
+    }
+  }
+
+  async sendPrivateMessage(buddyUserId, body, kind = "text") {
+    const auth = await this.getAuthStatus();
+    if (!auth.signedIn) {
+      return { ok: false, message: "Sign in first to send private messages." };
+    }
+    const me = auth.user.id;
+    const recipient = String(buddyUserId || "").trim();
+    const cleanBody = String(body || "").trim().slice(0, 1000);
+    const cleanKind = ["text", "nudge", "respect"].includes(kind) ? kind : "text";
+    if (!recipient || recipient === me || !cleanBody) {
+      return { ok: false, message: "Invalid recipient or empty message." };
+    }
+    try {
+      const { data, error } = await this.supabase
+        .from("private_messages")
+        .insert({
+          sender_id: me,
+          recipient_id: recipient,
+          kind: cleanKind,
+          body: cleanBody,
+        })
+        .select("id, sender_id, recipient_id, kind, body, created_at")
+        .single();
+      if (error) {
+        return { ok: false, message: error.message };
+      }
+      return { ok: true, messageRow: data };
+    } catch (err) {
+      return { ok: false, message: err?.message || "Failed to send message" };
+    }
   }
 }
 

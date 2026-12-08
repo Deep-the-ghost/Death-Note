@@ -144,6 +144,26 @@ function registerIpc() {
     db.setUiPref("dailyLcQuota", Math.max(1, Math.min(10, Number(quota) || 2)));
     return withSync(db.getState());
   });
+  ipcMain.handle("db:setSrsEnabled", (_evt, enabled) => {
+    db.setUiPref("srsEnabled", Boolean(enabled));
+    return withSync(db.getState());
+  });
+  ipcMain.handle("db:setSrsData", (_evt, srsData) => {
+    db.setUiPref("srsData", srsData && typeof srsData === "object" ? srsData : {});
+    return withSync(db.getState());
+  });
+  ipcMain.handle("db:setProblemConfidence", (_evt, problemConfidence) => {
+    db.setUiPref("problemConfidence", problemConfidence && typeof problemConfidence === "object" ? problemConfidence : {});
+    return withSync(db.getState());
+  });
+  ipcMain.handle("db:setRestDates", (_evt, restDates) => {
+    db.setUiPref("restDates", Array.isArray(restDates) ? restDates : []);
+    return withSync(db.getState());
+  });
+  ipcMain.handle("db:setTimerSoundEnabled", (_evt, enabled) => {
+    db.setUiPref("timerSoundEnabled", Boolean(enabled));
+    return withSync(db.getState());
+  });
   ipcMain.handle("db:upsertDailyTask", (_evt, task) => withSync(db.upsertDailyTask(task)));
   ipcMain.handle("db:deleteDailyTask", (_evt, id) => withSync(db.deleteDailyTask(id)));
   ipcMain.handle("db:upsertProject", (_evt, proj) => withSync(db.upsertProject(proj)));
@@ -167,6 +187,8 @@ function registerIpc() {
   ipcMain.handle("cloud:signOut", () => cloud.signOut());
   ipcMain.handle("cloud:syncNow", () => cloud.pushNow());
   ipcMain.handle("cloud:fetchLeaderboard", () => cloud.fetchLeaderboard());
+  ipcMain.handle("cloud:fetchMessages", (_evt, buddyUserId) => cloud.fetchPrivateMessages(buddyUserId));
+  ipcMain.handle("cloud:sendMessage", (_evt, buddyUserId, body, kind) => cloud.sendPrivateMessage(buddyUserId, body, kind));
   ipcMain.handle("db:getInfo", () => db.getInfo());
   ipcMain.handle("db:backupNow", () => {
     const res = db.createBackup("manual");

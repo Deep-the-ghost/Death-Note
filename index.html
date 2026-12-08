@@ -310,6 +310,7 @@
             <button class="chip" data-status="todo">Unmarked</button>
             <button class="chip" data-status="solved">Written</button>
             <button class="chip" data-status="review">Revisit</button>
+            <button id="dueFilterBtn" class="chip" data-status="due">Due</button>
           </div>
 
           <div class="filter-right">
@@ -370,6 +371,15 @@
         </a>
         <button id="drawerSolvedBtn" class="btn btn-ghost" type="button">Write Name</button>
         <button id="drawerReviewBtn" class="btn btn-ghost" type="button">Revisit</button>
+      </div>
+
+      <div class="confidence-row">
+        <span class="confidence-label">Solve Confidence</span>
+        <div id="drawerConfidenceRow" class="confidence-pills">
+          <button type="button" class="chip conf-chip" data-conf="cold">Solved Cold</button>
+          <button type="button" class="chip conf-chip" data-conf="hint">Needed Hint</button>
+          <button type="button" class="chip conf-chip" data-conf="redo">Redo</button>
+        </div>
       </div>
 
       <div id="drawerComplexityGrid" class="complexity-grid">

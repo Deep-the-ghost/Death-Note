@@ -53,6 +53,11 @@ def build_default_state() -> dict:
         "theme": "deathnote",
         "questionTrack": "450",
         "dailyLcQuota": 2,
+        "srsEnabled": True,
+        "srsData": {},
+        "problemConfidence": {},
+        "restDates": [],
+        "timerSoundEnabled": True,
         "healthConfig": dict(DEFAULT_HEALTH_CONFIG),
         "healthLogs": {},
         "longTermGoals": [],
@@ -140,6 +145,27 @@ def normalize_state(raw: dict) -> dict:
             }
         ]
 
+    raw_srs = raw.get("srsData") if isinstance(raw.get("srsData"), dict) else {}
+    srs_data = {}
+    for k, v in raw_srs.items():
+        if isinstance(v, dict) and v.get("nextDue"):
+            srs_data[str(k)] = {
+                "interval": max(1, int(v.get("interval") or 3)),
+                "reps": max(0, int(v.get("reps") or 0)),
+                "nextDue": str(v.get("nextDue")),
+                "lastReviewed": str(v.get("lastReviewed") or ""),
+            }
+
+    raw_conf = raw.get("problemConfidence") if isinstance(raw.get("problemConfidence"), dict) else {}
+    prob_conf = {
+        str(k): str(v)
+        for k, v in raw_conf.items()
+        if str(v) in ("cold", "hint", "redo")
+    }
+
+    raw_rest = raw.get("restDates") if isinstance(raw.get("restDates"), list) else []
+    rest_dates = sorted({str(d) for d in raw_rest if isinstance(d, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)})
+
     return {
         "solved": solved,
         "review": review,
@@ -149,6 +175,11 @@ def normalize_state(raw: dict) -> dict:
         "theme": theme,
         "questionTrack": question_track,
         "dailyLcQuota": quota,
+        "srsEnabled": bool(raw["srsEnabled"]) if "srsEnabled" in raw else True,
+        "srsData": srs_data,
+        "problemConfidence": prob_conf,
+        "restDates": rest_dates,
+        "timerSoundEnabled": bool(raw["timerSoundEnabled"]) if "timerSoundEnabled" in raw else True,
         "healthConfig": health_config,
         "healthLogs": health_logs,
         "longTermGoals": list_of_dicts("longTermGoals"),
@@ -270,6 +301,9 @@ class TrackerHandler(BaseHTTPRequestHandler):
                 "theme",
                 "questionTrack",
                 "dailyLcQuota",
+                "srsEnabled",
+                "restDates",
+                "timerSoundEnabled",
                 "healthConfig",
                 "healthLogs",
                 "longTermGoals",
@@ -354,6 +388,16 @@ class TrackerHandler(BaseHTTPRequestHandler):
                     state["questionTrack"] = "250" if body.get("questionTrack") == "250" else "450"
                 if "dailyLcQuota" in body:
                     state["dailyLcQuota"] = max(1, min(5, int(body.get("dailyLcQuota") or 2)))
+                if "srsEnabled" in body:
+                    state["srsEnabled"] = bool(body.get("srsEnabled"))
+                if "timerSoundEnabled" in body:
+                    state["timerSoundEnabled"] = bool(body.get("timerSoundEnabled"))
+                if isinstance(body.get("srsData"), dict):
+                    state["srsData"] = body["srsData"]
+                if isinstance(body.get("problemConfidence"), dict):
+                    state["problemConfidence"] = body["problemConfidence"]
+                if isinstance(body.get("restDates"), list):
+                    state["restDates"] = body["restDates"]
                 if isinstance(body.get("healthConfig"), dict):
                     state["healthConfig"] = {**state.get("healthConfig", DEFAULT_HEALTH_CONFIG), **body["healthConfig"]}
                 state = normalize_state(state)

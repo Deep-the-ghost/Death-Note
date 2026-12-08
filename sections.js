@@ -104,6 +104,12 @@
       setQuestionTrack,
       toggleSolved,
       openNotesDrawer,
+      setSrsEnabled,
+      advanceSrsReview,
+      setProblemConfidence,
+      setTimerSoundEnabled,
+      toggleRestDay,
+      isProblemDue,
       navigateTo,
       timer,
       cloud,
@@ -119,7 +125,9 @@
     let lbSortBy = "honor_total";
     let lbSelectedId = null;
     let lbState = { loading: false, fetchedAt: 0, players: [], currentUserId: null, error: "" };
+    let dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
     let lbFetchToken = 0;
+    let dmFetchToken = 0;
     let healthCfgOpen = false;
     let scratchSaveTimer = null;
     let projectNoteTimer = null;
@@ -175,6 +183,11 @@
         .filter((p) => s.solved[String(p.id)] === today)
         .sort((a, b) => a.id - b.id);
 
+      const dueReviews =
+        s.srsEnabled !== false && typeof isProblemDue === "function"
+          ? problems.filter((p) => isProblemDue(p.id, today)).slice(0, 3)
+          : [];
+
       const candidates = problems
         .filter((p) => !s.solved[String(p.id)])
         .sort((a, b) => {
@@ -193,7 +206,7 @@
         }
       }
 
-      return { quota, solvedToday, upcoming: picked };
+      return { quota, solvedToday, dueReviews, upcoming: picked };
     }
 
     // 0. TODAY (Command Center: Timer + Today's 1-2 LC + Daily Goals + Health Targets)
@@ -219,8 +232,11 @@
       };
       const hScore = countHealthTargetsMet(hCfg, hLog);
 
-      const { quota, solvedToday, upcoming } = pickTodayProblems(s, today);
+      const { quota, solvedToday, dueReviews, upcoming } = pickTodayProblems(s, today);
       const lcTodayMet = Math.min(quota, solvedToday.length);
+      const isRestToday = Array.isArray(s.restDates) && s.restDates.includes(today);
+      const srsOn = s.srsEnabled !== false;
+      const soundOn = s.timerSoundEnabled !== false;
 
       const daily = s.dailyTasks || [];
       const tonightTasks = daily.filter((t) => t.bucket === "Today" || t.dueDate === today);
@@ -243,25 +259,33 @@
           : Math.min(1, (tState.elapsedSec % 3600) / 3600);
       const timerModeLabel =
         tState.mode === "countdown"
-          ? `${tState.presetMin}m Focus Block`
+          ? tState.presetMin === 5
+            ? "5m Break"
+            : `${tState.presetMin}m Focus Block`
           : "Open Stopwatch";
 
       mainEl.innerHTML = `
         <div class="view-meta">
           <h1 class="view-title">Today</h1>
-          <span class="view-count mono">${today} · ${esc(s.username || "Holder")}</span>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button id="todayRestBtn" type="button" class="chip ${isRestToday ? "active" : ""}" style="font-size:11.5px;" title="Use 1 planned rest day per week without breaking your streak">
+              ${isRestToday ? "✓ Rest Day Active (1/wk)" : "Take Rest Day (1/wk)"}
+            </button>
+            <span class="view-count mono">${today} · ${esc(s.username || "Holder")}</span>
+          </div>
         </div>
 
         <section class="today-cockpit-grid">
           <div class="today-col">
             <!-- Study Timer -->
             <div class="cockpit-card timer-shell">
-              <div class="cockpit-head">
+              <div class="cockpit-head" style="flex-wrap:wrap;">
                 <div class="cockpit-title">
                   <span id="todayTimerDot" class="timer-dot ${tState.running ? "running" : ""}"></span>
                   <span>Study Timer</span>
                 </div>
                 <div class="timer-presets">
+                  <button type="button" class="chip ${tState.mode === "countdown" && tState.presetMin === 5 ? "active" : ""}" data-tpreset="5" title="5 minute break">5m Break</button>
                   ${[25, 45, 60]
                     .map(
                       (m) =>
@@ -269,6 +293,7 @@
                     )
                     .join("")}
                   <button type="button" class="chip ${tState.mode === "stopwatch" ? "active" : ""}" data-tpreset="0">Free</button>
+                  <button type="button" id="todayTimerSoundBtn" class="chip ${soundOn ? "active" : ""}" title="${soundOn ? "Mute completion chime" : "Enable completion chime"}" style="padding:4px 8px;">${soundOn ? "🔔" : "🔕"}</button>
                 </div>
               </div>
               <div class="cockpit-body">
@@ -340,11 +365,11 @@
           </div>
 
           <div class="today-col">
-            <!-- Today's 1-3 LeetCode Targets -->
+            <!-- Today's 1-3 LeetCode Targets + Optional Revision -->
             <div class="cockpit-card">
               <div class="cockpit-head" style="flex-wrap:wrap;">
                 <div class="cockpit-title">Next LeetCode Targets <span class="mono" style="font-size:12px;color:var(--text-muted);font-weight:500;">(${lcTodayMet}/${quota})</span></div>
-                <div style="display:flex;align-items:center;gap:5px;">
+                <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                   ${["250", "450"]
                     .map(
                       (tr) =>
@@ -358,10 +383,38 @@
                         `<button type="button" class="chip ${quota === qNum ? "active" : ""}" data-lc-quota="${qNum}" style="padding:3px 8px;font-size:11px;">${qNum}</button>`
                     )
                     .join("")}
+                  <button type="button" id="toggleSrsBtn" class="chip ${srsOn ? "active" : ""}" style="padding:3px 8px;font-size:11px;" title="Toggle optional spaced repetition revision">
+                    ${srsOn ? "Rev: On" : "Rev: Off"}
+                  </button>
                   <button type="button" class="chip" id="swapTodayLcBtn" style="padding:3px 8px;font-size:11px;" title="Cycle next problems">↻</button>
                 </div>
               </div>
               <div class="cockpit-body" style="padding:0;">
+                ${
+                  srsOn && dueReviews.length > 0
+                    ? `<div class="srs-due-block">
+                        <div class="srs-due-head mono">Due for Revision (${dueReviews.length})</div>
+                        <div class="problem-list">
+                          ${dueReviews
+                            .map((p) => {
+                              const conf = s.problemConfidence?.[String(p.id)] || "";
+                              const confBadge = conf === "redo" ? `<span class="conf-pill conf-redo">Redo</span>` : conf === "hint" ? `<span class="conf-pill conf-hint">Hint</span>` : conf === "cold" ? `<span class="conf-pill conf-cold">Cold</span>` : "";
+                              return `
+                                <div class="problem-row" style="grid-template-columns:46px 1fr auto auto;">
+                                  <span class="prob-id">#${p.id}</span>
+                                  <div class="prob-main">
+                                    <a class="problem-link" href="https://leetcode.com/problems/${esc(p.slug)}/" target="_blank" rel="noopener noreferrer">${esc(p.title)}</a>
+                                    ${confBadge}
+                                  </div>
+                                  <button type="button" class="row-action-btn" data-tlc-note="${p.id}">Note</button>
+                                  <button type="button" class="btn btn-ghost srs-rev-btn" data-srs-done="${p.id}">✓ Revised</button>
+                                </div>`;
+                            })
+                            .join("")}
+                        </div>
+                      </div>`
+                    : ""
+                }
                 <div class="problem-list">
                   ${solvedToday
                     .map(
@@ -466,6 +519,38 @@
           </div>
         </section>
       `;
+
+      // Rest Day, Chime & Revision toggles
+      const restBtn = mainEl.querySelector("#todayRestBtn");
+      if (restBtn) {
+        restBtn.addEventListener("click", async () => {
+          if (typeof toggleRestDay === "function") await toggleRestDay(today);
+        });
+      }
+      const soundBtn = mainEl.querySelector("#todayTimerSoundBtn");
+      if (soundBtn) {
+        soundBtn.addEventListener("click", async () => {
+          if (typeof setTimerSoundEnabled === "function") {
+            await setTimerSoundEnabled(!(getState().timerSoundEnabled !== false));
+            renderToday(sidebarEl, mainEl);
+          }
+        });
+      }
+      const srsBtn = mainEl.querySelector("#toggleSrsBtn");
+      if (srsBtn) {
+        srsBtn.addEventListener("click", async () => {
+          if (typeof setSrsEnabled === "function") {
+            await setSrsEnabled(!(getState().srsEnabled !== false));
+          }
+        });
+      }
+      mainEl.querySelectorAll("[data-srs-done]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (typeof advanceSrsReview === "function") {
+            await advanceSrsReview(Number(btn.dataset.srsDone));
+          }
+        });
+      });
 
       // Timer controls
       mainEl.querySelectorAll("[data-tpreset]").forEach((btn) => {
@@ -1890,6 +1975,37 @@
       });
     }
 
+    async function loadBuddyMessages(buddyId, sidebarEl, mainEl) {
+      if (!cloud?.fetchMessages || !buddyId || buddyId === lbState.currentUserId) {
+        dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
+        return;
+      }
+      const myToken = ++dmFetchToken;
+      dmState.buddyId = buddyId;
+      dmState.loading = true;
+      dmState.error = "";
+      try {
+        const res = await cloud.fetchMessages(buddyId);
+        if (myToken !== dmFetchToken || (typeof getActiveSection === "function" && getActiveSection() !== "leaderboard")) {
+          return;
+        }
+        dmState.loading = false;
+        if (res?.ok) {
+          dmState.messages = res.messages || [];
+        } else {
+          dmState.messages = [];
+          dmState.error = res?.message || "";
+        }
+      } catch (err) {
+        if (myToken !== dmFetchToken) return;
+        dmState.loading = false;
+        dmState.error = err?.message || "Could not load private messages";
+      }
+      if (!getActiveSection || getActiveSection() === "leaderboard") {
+        renderLeaderboard(sidebarEl, mainEl, true, true);
+      }
+    }
+
     // 7. LEADERBOARD & DETAILED BUDDY HONOR PROFILES
     async function refreshLeaderboardData(sidebarEl, mainEl, alsoPush = false) {
       if (!cloud || lbState.loading) return;
@@ -1907,7 +2023,8 @@
           lbState.players = res.players || [];
           lbState.currentUserId = res.currentUserId || null;
           if (!lbSelectedId || !lbState.players.some((p) => p.user_id === lbSelectedId)) {
-            lbSelectedId = lbState.players[0]?.user_id || null;
+            const firstBuddy = lbState.players.find((p) => p.user_id !== lbState.currentUserId);
+            lbSelectedId = (firstBuddy || lbState.players[0])?.user_id || null;
           }
         } else {
           lbState.error = res?.message || "";
@@ -1922,7 +2039,7 @@
       renderLeaderboard(sidebarEl, mainEl, true);
     }
 
-    function renderLeaderboard(sidebarEl, mainEl, skipAutoFetch = false) {
+    function renderLeaderboard(sidebarEl, mainEl, skipAutoFetch = false, skipDmFetch = false) {
       const s = getState();
       const auth = cloud?.getAuth ? cloud.getAuth() : { signedIn: false };
       const localHonor = cloud?.computeLocalHonor ? cloud.computeLocalHonor() : { honorTotal: 0 };
@@ -2009,9 +2126,33 @@
       }
 
       const selected = players.find((p) => p.user_id === lbSelectedId) || players[0] || null;
+      const otherBuddy =
+        selected && selected.user_id !== lbState.currentUserId
+          ? selected
+          : players.find((p) => p.user_id !== lbState.currentUserId) || null;
+      if (
+        !skipDmFetch &&
+        isDesktop &&
+        auth.signedIn &&
+        selected &&
+        selected.user_id !== lbState.currentUserId &&
+        dmState.buddyId !== selected.user_id &&
+        !dmState.loading
+      ) {
+        queueMicrotask(() => {
+          if (!getActiveSection || getActiveSection() === "leaderboard") {
+            loadBuddyMessages(selected.user_id, sidebarEl, mainEl);
+          }
+        });
+      }
       const weekRows = Array.isArray(selected?.week_breakdown) ? selected.week_breakdown : [];
       const missedDates = Array.isArray(selected?.missed_dates_7) ? selected.missed_dates_7 : [];
       const recentActs = Array.isArray(selected?.recent_activity) ? selected.recent_activity : [];
+
+      const myTodayLc = Array.isArray(me?.week_breakdown) ? me.week_breakdown[me.week_breakdown.length - 1]?.lcCount || 0 : 0;
+      const buddyTodayLc = Array.isArray(otherBuddy?.week_breakdown)
+        ? otherBuddy.week_breakdown[otherBuddy.week_breakdown.length - 1]?.lcCount || 0
+        : 0;
 
       mainEl.innerHTML = `
         <div class="view-meta">
@@ -2025,9 +2166,40 @@
         </div>
 
         <div class="lb-formula-bar">
-          <span><strong>Equal-Point Honor (100/day):</strong> LeetCode (25) · Study 60m (25) · Health Targets (25) · Daily Goals (25)</span>
+          <span><strong>Equal-Point Honor (100/day):</strong> LeetCode (25) · Study 60m (25) · Health (25) · Goals (25) · 1 Rest Day/wk allowed</span>
           <span class="mono" style="color:var(--accent-2);">All missed days shown openly</span>
         </div>
+
+        ${
+          me && otherBuddy
+            ? `<section class="cockpit-card corner-ornate">
+                <div class="cockpit-head">
+                  <div class="cockpit-title">Today · ${esc(me.username || "You")} vs ${esc(otherBuddy.username || "Buddy")}</div>
+                  <span class="mono" style="font-size:11.5px;color:var(--text-muted);">Live Head-to-Head</span>
+                </div>
+                <div class="cockpit-body">
+                  <div class="lb-h2h-grid">
+                    <div class="lb-h2h-cell">
+                      <span class="study-mini-lbl">Study Today</span>
+                      <span class="mono"><strong>${fmtStudy(me.study_today_sec)}</strong> vs <strong>${fmtStudy(otherBuddy.study_today_sec)}</strong></span>
+                    </div>
+                    <div class="lb-h2h-cell">
+                      <span class="study-mini-lbl">LC Today / 7d</span>
+                      <span class="mono"><strong>${myTodayLc}/${me.lc_week || 0}</strong> vs <strong>${buddyTodayLc}/${otherBuddy.lc_week || 0}</strong></span>
+                    </div>
+                    <div class="lb-h2h-cell">
+                      <span class="study-mini-lbl">Health Today</span>
+                      <span class="mono"><strong>${me.health_today_met || 0}/${me.health_today_total || 4}</strong> vs <strong>${otherBuddy.health_today_met || 0}/${otherBuddy.health_today_total || 4}</strong></span>
+                    </div>
+                    <div class="lb-h2h-cell">
+                      <span class="study-mini-lbl">Streak</span>
+                      <span class="mono"><strong>${me.streak_days || 0}d</strong> vs <strong>${otherBuddy.streak_days || 0}d</strong></span>
+                    </div>
+                  </div>
+                </div>
+              </section>`
+            : ""
+        }
 
         ${
           lbState.error
@@ -2124,10 +2296,10 @@
                       ${weekRows
                         .map(
                           (d) => `
-                        <div class="lb-day-box ${d.missed ? "missed" : d.honor >= 75 ? "strong" : ""}">
+                        <div class="lb-day-box ${d.rest ? "rest" : d.missed ? "missed" : d.honor >= 75 ? "strong" : ""}">
                           <div class="lb-day-head">
                             <span>${esc((d.date || "").slice(5))}</span>
-                            ${d.missed ? `<span class="lb-missed-tag">MISSED</span>` : `<span style="color:var(--accent-2);font-weight:700;">${d.honor}p</span>`}
+                            ${d.rest ? `<span class="lb-rest-tag">REST</span>` : d.missed ? `<span class="lb-missed-tag">MISSED</span>` : `<span style="color:var(--accent-2);font-weight:700;">${d.honor}p</span>`}
                           </div>
                           <div>Study: <span class="mono">${fmtStudy(d.studySec)}</span></div>
                           <div>LC: <span class="mono">${d.lcCount || 0}</span> · Goals: <span class="mono">${d.goalsDone || 0}</span></div>
@@ -2162,18 +2334,112 @@
               </section>`
             : ""
         }
+        ${
+          selected && selected.user_id !== lbState.currentUserId
+            ? `<section id="lbDmSection" class="cockpit-card corner-ornate">
+                <div class="cockpit-head" style="flex-wrap:wrap;">
+                  <div class="cockpit-title">
+                    <span>Private Messages · ${esc(selected.username || "Buddy")}</span>
+                    <span class="horizon-pill" style="font-size:10px;">Only you two</span>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="chip" data-dm-quick="nudge" data-dm-text="⚡ Quick nudge — lock in for today!">⚡ Nudge</button>
+                    <button type="button" class="chip" data-dm-quick="respect" data-dm-text="👏 Respect — solid grind today!">👏 Respect</button>
+                    <button type="button" id="dmRefreshBtn" class="chip">↻ Refresh</button>
+                  </div>
+                </div>
+                <div class="cockpit-body">
+                  ${
+                    dmState.error
+                      ? `<div class="dn-auth-err">${esc(dmState.error)} — Re-run updated supabase/schema.sql in Supabase SQL Editor if private_messages doesn't exist yet.</div>`
+                      : ""
+                  }
+                  <div id="lbDmFeed" class="dm-feed">
+                    ${
+                      dmState.loading && dmState.messages.length === 0
+                        ? `<div style="font-size:12px;color:var(--text-dim);">Loading encrypted session DMs...</div>`
+                        : dmState.messages.length === 0
+                          ? `<div style="font-size:12px;color:var(--text-dim);">No private messages with ${esc(selected.username || "this buddy")} yet. Send a quick nudge or note below!</div>`
+                          : dmState.messages
+                              .map((m) => {
+                                const mine = m.sender_id === lbState.currentUserId;
+                                const ts = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+                                return `
+                                  <div class="dm-msg ${mine ? "mine" : "theirs"} ${m.kind !== "text" ? "is-ping" : ""}">
+                                    <div class="dm-msg-body">${esc(m.body)}</div>
+                                    <div class="dm-msg-meta mono">${mine ? "You" : esc(selected.username || "Buddy")} · ${esc(ts)}</div>
+                                  </div>`;
+                              })
+                              .join("")
+                    }
+                  </div>
+                  <form id="lbDmForm" style="display:flex;gap:8px;">
+                    <input id="lbDmInput" class="compose-input compose-grow" type="text" maxlength="500" placeholder="Send private message to ${esc(selected.username || "buddy")}..." required />
+                    <button type="submit" class="btn btn-primary" ${dmState.sending ? "disabled" : ""}>Send</button>
+                  </form>
+                </div>
+              </section>`
+            : ""
+        }
       `;
 
       const refreshBtn = mainEl.querySelector("#lbRefreshBtn");
       if (refreshBtn) {
-        refreshBtn.addEventListener("click", () => refreshLeaderboardData(sidebarEl, mainEl, true));
+        refreshBtn.addEventListener("click", () => {
+          dmState.buddyId = null;
+          refreshLeaderboardData(sidebarEl, mainEl, true);
+        });
       }
       mainEl.querySelectorAll("[data-lb-pick]").forEach((btn) => {
         btn.addEventListener("click", () => {
           lbSelectedId = btn.dataset.lbPick;
+          dmState.buddyId = null;
+          dmState.messages = [];
           renderLeaderboard(sidebarEl, mainEl, true);
         });
       });
+
+      const dmFeed = mainEl.querySelector("#lbDmFeed");
+      if (dmFeed) dmFeed.scrollTop = dmFeed.scrollHeight;
+
+      const sendDm = async (bodyText, kind = "text") => {
+        if (!selected || !cloud?.sendMessage || dmState.sending) return;
+        const txt = String(bodyText || "").trim();
+        if (!txt) return;
+        dmState.sending = true;
+        try {
+          const res = await cloud.sendMessage(selected.user_id, txt, kind);
+          if (res?.ok && res.messageRow) {
+            dmState.messages = [...(dmState.messages || []), res.messageRow];
+            dmState.error = "";
+            renderLeaderboard(sidebarEl, mainEl, true, true);
+          } else {
+            dmState.error = res?.message || "Failed to send message";
+            showToast(dmState.error);
+          }
+        } finally {
+          dmState.sending = false;
+        }
+      };
+
+      const dmForm = mainEl.querySelector("#lbDmForm");
+      if (dmForm) {
+        dmForm.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const inp = mainEl.querySelector("#lbDmInput");
+          const val = inp?.value.trim();
+          if (!val) return;
+          inp.value = "";
+          await sendDm(val, "text");
+        });
+      }
+      mainEl.querySelectorAll("[data-dm-quick]").forEach((btn) => {
+        btn.addEventListener("click", () => sendDm(btn.dataset.dmText, btn.dataset.dmQuick));
+      });
+      const dmRefBtn = mainEl.querySelector("#dmRefreshBtn");
+      if (dmRefBtn && selected) {
+        dmRefBtn.addEventListener("click", () => loadBuddyMessages(selected.user_id, sidebarEl, mainEl));
+      }
     }
 
     function render(section, sidebarEl, mainEl) {

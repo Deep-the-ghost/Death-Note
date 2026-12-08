@@ -348,6 +348,14 @@ class TrackerDatabase {
     const rawTrack = this.getUiPref("questionTrack", "450");
     const questionTrack = rawTrack === "250" ? "250" : "450";
     const dailyLcQuota = Number(this.getUiPref("dailyLcQuota", 2)) || 2;
+    const srsEnabledRaw = this.getUiPref("srsEnabled", true);
+    const srsEnabled = srsEnabledRaw !== false;
+    const srsData = this.getUiPref("srsData", {}) || {};
+    const problemConfidence = this.getUiPref("problemConfidence", {}) || {};
+    const restDatesRaw = this.getUiPref("restDates", []);
+    const restDates = Array.isArray(restDatesRaw) ? restDatesRaw : [];
+    const timerSoundRaw = this.getUiPref("timerSoundEnabled", true);
+    const timerSoundEnabled = timerSoundRaw !== false;
     const healthConfig = {
       ...DEFAULT_HEALTH_CONFIG,
       ...(this.getUiPref("healthConfig", {}) || {}),
@@ -446,6 +454,11 @@ class TrackerDatabase {
       theme,
       questionTrack,
       dailyLcQuota,
+      srsEnabled,
+      srsData,
+      problemConfidence,
+      restDates,
+      timerSoundEnabled,
       healthConfig,
       healthLogs,
       longTermGoals,
@@ -537,6 +550,41 @@ class TrackerDatabase {
         this.db.run(
           `INSERT INTO ui_prefs (key, value) VALUES ('dailyLcQuota', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
           [JSON.stringify(Number(rawState.dailyLcQuota))]
+        );
+      }
+
+      if (typeof rawState?.srsEnabled === "boolean") {
+        this.db.run(
+          `INSERT INTO ui_prefs (key, value) VALUES ('srsEnabled', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [JSON.stringify(rawState.srsEnabled)]
+        );
+      }
+
+      if (rawState?.srsData && typeof rawState.srsData === "object") {
+        this.db.run(
+          `INSERT INTO ui_prefs (key, value) VALUES ('srsData', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [JSON.stringify(rawState.srsData)]
+        );
+      }
+
+      if (rawState?.problemConfidence && typeof rawState.problemConfidence === "object") {
+        this.db.run(
+          `INSERT INTO ui_prefs (key, value) VALUES ('problemConfidence', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [JSON.stringify(rawState.problemConfidence)]
+        );
+      }
+
+      if (Array.isArray(rawState?.restDates)) {
+        this.db.run(
+          `INSERT INTO ui_prefs (key, value) VALUES ('restDates', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [JSON.stringify(rawState.restDates)]
+        );
+      }
+
+      if (typeof rawState?.timerSoundEnabled === "boolean") {
+        this.db.run(
+          `INSERT INTO ui_prefs (key, value) VALUES ('timerSoundEnabled', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [JSON.stringify(rawState.timerSoundEnabled)]
         );
       }
 
@@ -993,6 +1041,8 @@ class TrackerDatabase {
   resetToBaseline() {
     this.createBackup("before-reset");
     const baseline = this._loadBaselineFromDataJs();
+    baseline.srsData = {};
+    baseline.problemConfidence = {};
     this._applyFullState(baseline);
     this._persist();
     return this.getState();
