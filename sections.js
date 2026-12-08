@@ -2193,7 +2193,7 @@
 
         <div class="lb-formula-bar">
           <span><strong>Equal-Point Honor (100/day):</strong> LeetCode (25) · Study 60m (25) · Health (25) · Goals (25) · 1 Rest Day/wk allowed</span>
-          <span class="mono" style="color:var(--accent-2);">All missed days shown openly</span>
+          <span class="mono" style="color:var(--accent-2);">Prior solves = 0 pts · Missed days shown openly</span>
         </div>
 
         ${

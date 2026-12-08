@@ -735,10 +735,8 @@
     const hTotal = cfg.exerciseEnabled ? 4 : 3;
     const days = {};
     const ensure = (d) => (days[d] = days[d] || { lc: 0, studySec: 0, hMet: 0, goals: 0 });
-    let pre = 0;
     for (const dt of Object.values(s?.solved || {})) {
       if (isDt(dt)) ensure(dt).lc++;
-      else if (dt) pre++;
     }
     for (const ss of s?.studySessions || []) {
       if (isDt(ss?.date)) ensure(ss.date).studySec += Number(ss.seconds) || 0;
@@ -773,7 +771,8 @@
       }
     }
 
-    let honorTotal = pre * 12;
+    // Pre-existing solves earn 0 Honor points so leaderboard competition starts fairly.
+    let honorTotal = 0;
     for (const d of Object.values(days)) {
       honorTotal += Math.round(
         Math.min(1, d.lc / quota) * 25 +

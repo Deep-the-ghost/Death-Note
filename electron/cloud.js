@@ -168,7 +168,8 @@ function computeHonorMetrics(state, problemMeta) {
   for (const dt of Object.keys(dayMap)) {
     datedHonor += scoreDay(dayMap[dt]);
   }
-  const honorTotal = datedHonor + preExistingLc * 12;
+  // Pre-existing solves never grant Honor points so buddies always compete on a fair start.
+  const honorTotal = datedHonor;
   const honorRank = getHonorRank(honorTotal);
 
   const weekBreakdown = [];
