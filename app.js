@@ -1,0 +1,1557 @@
+(() => {
+  const STORAGE_KEY = "lc450_tracker_state_v1";
+  const THEME_KEY = "lc450_tracker_theme_v1";
+  const { topics, problems } = window.LEETCODE_DATA;
+  const IS_DESKTOP = Boolean(window.lcDesktop && window.lcDesktop.isDesktop);
+  const IS_HTTP = !IS_DESKTOP && window.location.protocol.startsWith("http");
+
+  const problemMap = new Map(problems.map((p) => [p.id, p]));
+
+  function buildInitialState() {
+    const solved = {};
+    problems.forEach((p) => {
+      if (p.initialSolved) {
+        solved[String(p.id)] = "pre-existing";
+      }
+    });
+    return {
+      solved,
+      review: {},
+      notes: {},
+      collapsedTopics: {},
+      username: "",
+      theme: "deathnote",
+      dailyLcQuota: 2,
+      healthConfig: {
+        mealsTarget: 2,
+        waterTargetL: 3.0,
+        sleepTargetH: 7.5,
+        exerciseEnabled: true,
+        exerciseLabel: "Workout / Walk",
+      },
+      healthLogs: {},
+      longTermGoals: [],
+      studySessions: [],
+      dailyTasks: [],
+      projects: [],
+      projectTasks: [],
+      scratchPages: [
+        {
+          id: "page-welcome",
+          title: "Quick Notes",
+          content: "",
+          updatedAt: new Date().toISOString(),
+        },
+      ],
+    };
+  }
+
+  function normalizeState(parsed, fallbackUsername = "") {
+    const uname =
+      parsed && typeof parsed.username === "string" ? parsed.username.trim() : fallbackUsername;
+    const rawCfg = parsed && typeof parsed.healthConfig === "object" && parsed.healthConfig ? parsed.healthConfig : {};
+    const qRaw = Number(parsed?.dailyLcQuota);
+    return {
+      solved: parsed && typeof parsed.solved === "object" && parsed.solved ? parsed.solved : {},
+      review: parsed && typeof parsed.review === "object" && parsed.review ? parsed.review : {},
+      notes: parsed && typeof parsed.notes === "object" && parsed.notes ? parsed.notes : {},
+      collapsedTopics:
+        parsed && typeof parsed.collapsedTopics === "object" && parsed.collapsedTopics
+          ? parsed.collapsedTopics
+          : {},
+      username: uname,
+      theme:
+        parsed && typeof parsed.theme === "string" && parsed.theme.trim()
+          ? parsed.theme.trim()
+          : "deathnote",
+      dailyLcQuota: Number.isFinite(qRaw) && qRaw >= 1 && qRaw <= 5 ? Math.round(qRaw) : 2,
+      healthConfig: {
+        mealsTarget: Number(rawCfg.mealsTarget) > 0 ? Number(rawCfg.mealsTarget) : 2,
+        waterTargetL: Number(rawCfg.waterTargetL) > 0 ? Number(rawCfg.waterTargetL) : 3.0,
+        sleepTargetH: Number(rawCfg.sleepTargetH) > 0 ? Number(rawCfg.sleepTargetH) : 7.5,
+        exerciseEnabled: rawCfg.exerciseEnabled !== undefined ? Boolean(rawCfg.exerciseEnabled) : true,
+        exerciseLabel: typeof rawCfg.exerciseLabel === "string" ? rawCfg.exerciseLabel : "Workout / Walk",
+      },
+      healthLogs: parsed && typeof parsed.healthLogs === "object" && parsed.healthLogs ? parsed.healthLogs : {},
+      longTermGoals: Array.isArray(parsed?.longTermGoals) ? parsed.longTermGoals : [],
+      studySessions: Array.isArray(parsed?.studySessions) ? parsed.studySessions : [],
+      dailyTasks: Array.isArray(parsed?.dailyTasks) ? parsed.dailyTasks : [],
+      projects: Array.isArray(parsed?.projects) ? parsed.projects : [],
+      projectTasks: Array.isArray(parsed?.projectTasks) ? parsed.projectTasks : [],
+      scratchPages:
+        Array.isArray(parsed?.scratchPages) && parsed.scratchPages.length
+          ? parsed.scratchPages
+          : [
+              {
+                id: "page-welcome",
+                title: "Quick Notes",
+                content: "",
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+    };
+  }
+
+  function loadLocalState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return buildInitialState();
+      return normalizeState(JSON.parse(raw));
+    } catch {
+      return buildInitialState();
+    }
+  }
+
+  let state = loadLocalState();
+  let backendConnected = false;
+  let activeSection = "today";
+  let activeTopicId = "all";
+  let statusFilter = "all";
+  let diffFilter = "all";
+  let sortMode = "default";
+  let searchQuery = "";
+  let activeDrawerId = null;
+  let noteSaveTimer = null;
+  let justEliminatedId = null;
+  let introDismissTimer = null;
+
+  function saveLocalMirror() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch {
+      // Ignore storage quota issues
+    }
+  }
+
+  function setSyncIndicator(online, label) {
+    backendConnected = online;
+    if (!els.syncDot || !els.syncStatusText) return;
+    els.syncDot.classList.toggle("online", online);
+    els.syncDot.classList.toggle("offline", !online);
+    els.syncStatusText.textContent = label;
+  }
+
+  async function apiRequest(url, options = {}) {
+    if (!IS_HTTP) return null;
+    const resp = await fetch(url, {
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      ...options,
+    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    return resp.json();
+  }
+
+  async function hydrateFromBackend() {
+    if (IS_DESKTOP) {
+      try {
+        const dbState = await window.lcDesktop.getState();
+        state = normalizeState(dbState, state.username);
+        if (state.theme) applyTheme(state.theme, false, false);
+        saveLocalMirror();
+        setSyncIndicator(true, "SQLite Synced");
+        renderAll();
+        if (activeDrawerId) syncDrawerButtons();
+      } catch {
+        setSyncIndicator(false, "SQLite Error");
+      }
+      return;
+    }
+
+    if (!IS_HTTP) {
+      setSyncIndicator(false, "Local Browser Storage");
+      return;
+    }
+    try {
+      const serverState = await apiRequest("/api/state");
+      state = normalizeState(serverState, state.username);
+      if (state.theme) applyTheme(state.theme, false, false);
+      saveLocalMirror();
+      setSyncIndicator(true, "Backend Synced");
+      renderAll();
+      if (activeDrawerId) syncDrawerButtons();
+    } catch {
+      setSyncIndicator(false, "Backend Offline (Local)");
+    }
+  }
+
+  function todayStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function daysAgoStr(days) {
+    const d = new Date();
+    d.setDate(d.getDate() - days);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  // DOM refs
+  const els = {
+    introOverlay: document.getElementById("introOverlay"),
+    introOwnerStatic: document.getElementById("introOwnerStatic"),
+    introOwnerName: document.getElementById("introOwnerName"),
+    introOwnerForm: document.getElementById("introOwnerForm"),
+    introOwnerInput: document.getElementById("introOwnerInput"),
+    ownerSubBtn: document.getElementById("ownerSubBtn"),
+    ownerNameDisplay: document.getElementById("ownerNameDisplay"),
+    sectionNav: document.getElementById("sectionNav"),
+    secBadgeToday: document.getElementById("secBadgeToday"),
+    secBadgeDash: document.getElementById("secBadgeDash"),
+    secBadgeLeetcode: document.getElementById("secBadgeLeetcode"),
+    secBadgeDaily: document.getElementById("secBadgeDaily"),
+    secBadgeLongterm: document.getElementById("secBadgeLongterm"),
+    secBadgeHealth: document.getElementById("secBadgeHealth"),
+    secBadgeProjects: document.getElementById("secBadgeProjects"),
+    secBadgeScratch: document.getElementById("secBadgeScratch"),
+    sidebarLeetcodeContext: document.getElementById("sidebarLeetcodeContext"),
+    sidebarSectionContext: document.getElementById("sidebarSectionContext"),
+    leetcodeWorkspace: document.getElementById("leetcodeWorkspace"),
+    sectionWorkspace: document.getElementById("sectionWorkspace"),
+    rankBadge: document.getElementById("rankBadge"),
+    sidebar: document.getElementById("sidebar"),
+    sidebarOverlay: document.getElementById("sidebarOverlay"),
+    openSidebarBtn: document.getElementById("openSidebarBtn"),
+    closeSidebarBtn: document.getElementById("closeSidebarBtn"),
+    overallRingBar: document.getElementById("overallRingBar"),
+    overallPct: document.getElementById("overallPct"),
+    solvedCount: document.getElementById("solvedCount"),
+    remainingCount: document.getElementById("remainingCount"),
+    reviewCount: document.getElementById("reviewCount"),
+    easyStats: document.getElementById("easyStats"),
+    mediumStats: document.getElementById("mediumStats"),
+    hardStats: document.getElementById("hardStats"),
+    easyBar: document.getElementById("easyBar"),
+    mediumBar: document.getElementById("mediumBar"),
+    hardBar: document.getElementById("hardBar"),
+    topicsDoneBadge: document.getElementById("topicsDoneBadge"),
+    topicNav: document.getElementById("topicNav"),
+    searchInput: document.getElementById("searchInput"),
+    randomBtn: document.getElementById("randomBtn"),
+    updateReadyBtn: document.getElementById("updateReadyBtn"),
+    themePickerWrap: document.getElementById("themePickerWrap"),
+    themeBtn: document.getElementById("themeBtn"),
+    themeNameLabel: document.getElementById("themeNameLabel"),
+    themePopover: document.getElementById("themePopover"),
+    exportBtn: document.getElementById("exportBtn"),
+    importInput: document.getElementById("importInput"),
+    resetBtn: document.getElementById("resetBtn"),
+    syncStatusPill: document.getElementById("syncStatusPill"),
+    syncDot: document.getElementById("syncDot"),
+    syncStatusText: document.getElementById("syncStatusText"),
+    todaySolved: document.getElementById("todaySolved"),
+    todayStudyStrip: document.getElementById("todayStudyStrip"),
+    weekSolved: document.getElementById("weekSolved"),
+    suggestionPill: document.getElementById("suggestionPill"),
+    suggestedTopicBtn: document.getElementById("suggestedTopicBtn"),
+    sortSelect: document.getElementById("sortSelect"),
+    viewTitle: document.getElementById("viewTitle"),
+    viewCount: document.getElementById("viewCount"),
+    problemContainer: document.getElementById("problemContainer"),
+    drawerBackdrop: document.getElementById("drawerBackdrop"),
+    notesDrawer: document.getElementById("notesDrawer"),
+    closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+    drawerMeta: document.getElementById("drawerMeta"),
+    drawerTitle: document.getElementById("drawerTitle"),
+    drawerLink: document.getElementById("drawerLink"),
+    drawerSolvedBtn: document.getElementById("drawerSolvedBtn"),
+    drawerReviewBtn: document.getElementById("drawerReviewBtn"),
+    drawerComplexityGrid: document.getElementById("drawerComplexityGrid"),
+    drawerPatternField: document.getElementById("drawerPatternField"),
+    drawerBodyLabel: document.getElementById("drawerBodyLabel"),
+    noteTime: document.getElementById("noteTime"),
+    noteSpace: document.getElementById("noteSpace"),
+    notePattern: document.getElementById("notePattern"),
+    noteBody: document.getElementById("noteBody"),
+    noteSavedStatus: document.getElementById("noteSavedStatus"),
+    dbModalBackdrop: document.getElementById("dbModalBackdrop"),
+    closeDbModalBtn: document.getElementById("closeDbModalBtn"),
+    dbEngineVal: document.getElementById("dbEngineVal"),
+    dbPathVal: document.getElementById("dbPathVal"),
+    dbBackupsDirVal: document.getElementById("dbBackupsDirVal"),
+    dbBackupCountVal: document.getElementById("dbBackupCountVal"),
+    dbLastBackupVal: document.getElementById("dbLastBackupVal"),
+    dbUpdateStatusVal: document.getElementById("dbUpdateStatusVal"),
+    backupNowBtn: document.getElementById("backupNowBtn"),
+    checkUpdatesBtn: document.getElementById("checkUpdatesBtn"),
+    openBackupsFolderBtn: document.getElementById("openBackupsFolderBtn"),
+    toast: document.getElementById("toast"),
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove("show"), 2600);
+  }
+
+  // Curated Theme Vault (7 themes)
+  const THEMES = [
+    { id: "deathnote", label: "Death Note", colors: ["#09090d", "#b91c1c", "#dcc7a1"] },
+    { id: "shinigami", label: "Shinigami Crimson", colors: ["#12080d", "#e11d48", "#fda4af"] },
+    { id: "forest", label: "Emerald Terminal", colors: ["#0d1713", "#10b981", "#5eead4"] },
+    { id: "amber", label: "Warm Carbon", colors: ["#181411", "#f59e0b", "#fcd34d"] },
+    { id: "midnight", label: "L's Midnight", colors: ["#0b1220", "#0ea5e9", "#7dd3fc"] },
+    { id: "kiragold", label: "Kira Gold", colors: ["#110f0b", "#ca9a2e", "#f0d27a"] },
+    { id: "abyss", label: "Abyssal Violet", colors: ["#110d1b", "#9333ea", "#d8b4fe"] },
+  ];
+
+  function renderThemePopover(activeId) {
+    if (!els.themePopover) return;
+    els.themePopover.innerHTML = `
+      <div class="theme-popover-head">Notebook Theme Vault</div>
+      ${THEMES.map(
+        (t) => `
+        <button type="button" class="theme-option ${t.id === activeId ? "active" : ""}" data-pick-theme="${t.id}" role="menuitem">
+          <span class="theme-option-left">
+            <span class="theme-swatches">
+              <span style="background:${t.colors[0]}"></span>
+              <span style="background:${t.colors[1]}"></span>
+              <span style="background:${t.colors[2]}"></span>
+            </span>
+            <span>${t.label}</span>
+          </span>
+          <span style="font-size:11px;color:var(--accent-2);">${t.id === activeId ? "✓" : ""}</span>
+        </button>`
+      ).join("")}
+    `;
+  }
+
+  function applyTheme(themeId, announce = false, persistRemote = true) {
+    const found = THEMES.find((t) => t.id === themeId) || THEMES[0];
+    document.documentElement.setAttribute("data-theme", found.id);
+    els.themeBtn.title = `Theme: ${found.label}`;
+    if (els.themeNameLabel) els.themeNameLabel.textContent = found.label;
+    localStorage.setItem(THEME_KEY, found.id);
+    if (state) {
+      state.theme = found.id;
+      saveLocalMirror();
+    }
+    renderThemePopover(found.id);
+    if (persistRemote) {
+      if (IS_DESKTOP && window.lcDesktop?.setTheme) {
+        window.lcDesktop.setTheme(found.id).catch(() => {});
+      } else if (IS_HTTP) {
+        apiRequest("/api/ui", {
+          method: "PATCH",
+          body: JSON.stringify({ theme: found.id }),
+        }).catch(() => {});
+      }
+    }
+    if (announce) {
+      showToast(`Theme · ${found.label}`);
+    }
+  }
+  applyTheme(state.theme || localStorage.getItem(THEME_KEY) || "deathnote", false, false);
+
+  // Startup Death Note Splash & Owner Username
+  function closeIntroSplash() {
+    clearTimeout(introDismissTimer);
+    introDismissTimer = null;
+    if (els.introOverlay.classList.contains("is-hidden")) return;
+    els.introOverlay.classList.add("is-closing");
+    setTimeout(() => {
+      els.introOverlay.classList.add("is-hidden");
+      els.introOverlay.classList.remove("is-closing");
+      els.introOverlay.setAttribute("aria-hidden", "true");
+    }, 420);
+  }
+
+  function showOwnerClaimSplash(prefill = "") {
+    clearTimeout(introDismissTimer);
+    els.introOverlay.classList.remove("is-hidden", "is-closing");
+    els.introOverlay.setAttribute("aria-hidden", "false");
+    els.introOwnerStatic.hidden = true;
+    els.introOwnerForm.hidden = false;
+    els.introOwnerInput.value = prefill;
+    setTimeout(() => els.introOwnerInput.focus(), 80);
+  }
+
+  function runStartupIntro() {
+    const owner = (state.username || "").trim();
+    if (!owner) {
+      showOwnerClaimSplash("");
+      return;
+    }
+
+    els.introOwnerForm.hidden = true;
+    els.introOwnerStatic.hidden = false;
+    els.introOwnerName.textContent = owner;
+    els.introOverlay.classList.remove("is-hidden", "is-closing");
+    els.introOverlay.setAttribute("aria-hidden", "false");
+
+    const dismiss = () => closeIntroSplash();
+    els.introOverlay.addEventListener("click", dismiss, { once: true });
+    document.addEventListener(
+      "keydown",
+      function onIntroKey() {
+        if (!els.introOverlay.classList.contains("is-hidden") && els.introOwnerForm.hidden) {
+          dismiss();
+        }
+      },
+      { once: true }
+    );
+    introDismissTimer = setTimeout(dismiss, 1600);
+  }
+
+  async function saveUsername(name) {
+    const clean = name.trim();
+    if (!clean) return;
+    state.username = clean;
+    saveLocalMirror();
+    renderOwnerName();
+    if (IS_DESKTOP) {
+      try {
+        const updated = await window.lcDesktop.setUsername(clean);
+        state = normalizeState(updated, clean);
+        saveLocalMirror();
+      } catch {
+        // Keep local mirror
+      }
+    } else if (IS_HTTP) {
+      try {
+        const updated = await apiRequest("/api/ui", {
+          method: "PATCH",
+          body: JSON.stringify({ username: clean }),
+        });
+        if (updated) {
+          state = normalizeState(updated, clean);
+          saveLocalMirror();
+          setSyncIndicator(true, "Backend Synced");
+        }
+      } catch {}
+    }
+  }
+
+  function renderOwnerName() {
+    els.ownerNameDisplay.textContent = state.username ? state.username : "Set Name";
+  }
+
+  function fmtStudyShort(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s === 0) return "0m";
+    if (s < 60) return `${s}s`;
+    const mins = Math.floor(s / 60);
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    const remM = mins % 60;
+    return remM ? `${hrs}h ${remM}m` : `${hrs}h`;
+  }
+
+  function fmtClockShort(sec) {
+    const s = Math.max(0, Math.floor(Number(sec) || 0));
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const rem = s % 60;
+    if (hrs > 0) {
+      return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+    }
+    return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+  }
+
+  function renderSectionBadges() {
+    const today = todayStr();
+    const lcDone = problems.filter((p) => Boolean(state.solved[String(p.id)])).length;
+    const dailyAlive = (state.dailyTasks || []).filter((t) => !t.done).length;
+    const dailyDone = (state.dailyTasks || []).filter((t) => t.done).length;
+    const ltOpen = (state.longTermGoals || []).filter((g) => !g.done).length;
+    const ltDone = (state.longTermGoals || []).filter((g) => g.done).length;
+    const projCount = (state.projects || []).length;
+    const pTasksDone = (state.projectTasks || []).filter((t) => t.done).length;
+    const scratchCount = (state.scratchPages || []).length;
+
+    const todayStudySec = (state.studySessions || [])
+      .filter((ss) => ss.date === today)
+      .reduce((acc, ss) => acc + (Number(ss.seconds) || 0), 0);
+
+    const cfg = state.healthConfig || { mealsTarget: 2, waterTargetL: 3, sleepTargetH: 7.5, exerciseEnabled: true };
+    const log = state.healthLogs?.[today] || { meals: 0, waterL: 0, sleepH: 0, exerciseDone: false };
+    let hTotal = 3;
+    let hMet = 0;
+    if ((log.meals || 0) >= cfg.mealsTarget) hMet++;
+    if ((log.waterL || 0) >= cfg.waterTargetL) hMet++;
+    if ((log.sleepH || 0) >= cfg.sleepTargetH) hMet++;
+    if (cfg.exerciseEnabled) {
+      hTotal++;
+      if (log.exerciseDone) hMet++;
+    }
+
+    const totalDone = lcDone + dailyDone + ltDone + pTasksDone;
+    const totalAll =
+      problems.length +
+      (state.dailyTasks || []).length +
+      (state.longTermGoals || []).length +
+      (state.projectTasks || []).length;
+
+    els.secBadgeToday.textContent = fmtStudyShort(todayStudySec);
+    els.secBadgeDash.textContent = `${totalAll ? Math.round((totalDone / totalAll) * 100) : 0}%`;
+    els.secBadgeLeetcode.textContent = `${lcDone}/${problems.length}`;
+    els.secBadgeDaily.textContent = String(dailyAlive);
+    els.secBadgeLongterm.textContent = String(ltOpen);
+    els.secBadgeHealth.textContent = `${hMet}/${hTotal}`;
+    els.secBadgeProjects.textContent = String(projCount);
+    els.secBadgeScratch.textContent = String(scratchCount);
+  }
+
+  // Persistent Lightweight Focus Timer (only runs an interval while active)
+  const timerState = {
+    running: false,
+    mode: "countdown", // "countdown" | "stopwatch"
+    presetMin: 25,
+    remainingSec: 25 * 60,
+    elapsedSec: 0,
+    sessionSec: 0,
+    label: "",
+    intervalId: null,
+  };
+
+  function updateTimerDomOnly() {
+    const clockEl = document.getElementById("todayTimerClock");
+    const metaEl = document.getElementById("todayTimerMeta");
+    const dotEl = document.getElementById("todayTimerDot");
+    const ringBar = document.getElementById("todayTimerRingBar");
+    const ringPct = document.getElementById("todayTimerRingPct");
+
+    if (clockEl) {
+      const sec = timerState.mode === "countdown" ? timerState.remainingSec : timerState.elapsedSec;
+      clockEl.textContent = fmtClockShort(sec);
+    }
+    if (metaEl) {
+      const mLabel = timerState.mode === "countdown" ? `${timerState.presetMin}m Focus Block` : "Open Stopwatch";
+      metaEl.textContent = `${mLabel} · unsaved ${fmtStudyShort(timerState.sessionSec)}`;
+    }
+    if (dotEl) {
+      dotEl.classList.toggle("running", timerState.running);
+    }
+    if (ringBar) {
+      const total = timerState.mode === "countdown" ? Math.max(1, timerState.presetMin * 60) : 3600;
+      const doneFrac =
+        timerState.mode === "countdown"
+          ? Math.min(1, Math.max(0, (total - timerState.remainingSec) / total))
+          : Math.min(1, (timerState.elapsedSec % 3600) / 3600);
+      ringBar.style.strokeDashoffset = String(188.5 * (1 - doneFrac));
+      ringBar.classList.toggle("running", timerState.running);
+      if (ringPct) {
+        ringPct.textContent = timerState.mode === "countdown" ? `${Math.round(doneFrac * 100)}%` : "LIVE";
+      }
+    }
+  }
+
+  const timerController = {
+    getStatus: () => ({
+      running: timerState.running,
+      mode: timerState.mode,
+      presetMin: timerState.presetMin,
+      remainingSec: timerState.remainingSec,
+      elapsedSec: timerState.elapsedSec,
+      sessionSec: timerState.sessionSec,
+      label: timerState.label,
+    }),
+    setLabel: (val) => {
+      timerState.label = String(val || "");
+    },
+    setPreset: (minutes) => {
+      timerController.pause();
+      if (!minutes) {
+        timerState.mode = "stopwatch";
+        timerState.presetMin = 0;
+        timerState.elapsedSec = 0;
+        timerState.remainingSec = 0;
+      } else {
+        timerState.mode = "countdown";
+        timerState.presetMin = minutes;
+        timerState.remainingSec = minutes * 60;
+        timerState.elapsedSec = 0;
+      }
+      timerState.sessionSec = 0;
+    },
+    start: () => {
+      if (timerState.running) return;
+      timerState.running = true;
+      timerState.intervalId = setInterval(() => {
+        timerState.sessionSec++;
+        if (timerState.mode === "countdown") {
+          timerState.remainingSec = Math.max(0, timerState.remainingSec - 1);
+          if (timerState.remainingSec === 0) {
+            timerController.pause();
+            timerController.saveCurrentSession(true);
+            return;
+          }
+        } else {
+          timerState.elapsedSec++;
+        }
+        updateTimerDomOnly();
+      }, 1000);
+      updateTimerDomOnly();
+    },
+    pause: () => {
+      timerState.running = false;
+      if (timerState.intervalId) {
+        clearInterval(timerState.intervalId);
+        timerState.intervalId = null;
+      }
+      updateTimerDomOnly();
+    },
+    reset: () => {
+      timerController.pause();
+      timerState.sessionSec = 0;
+      timerState.elapsedSec = 0;
+      timerState.remainingSec = timerState.mode === "countdown" ? timerState.presetMin * 60 : 0;
+      updateTimerDomOnly();
+    },
+    saveCurrentSession: async (autoCompleted = false) => {
+      const sec = timerState.sessionSec;
+      if (sec < 10) {
+        if (!autoCompleted) showToast("Study at least 10 seconds before logging");
+        return false;
+      }
+      timerController.pause();
+      const entry = {
+        id: `ss-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+        date: todayStr(),
+        seconds: sec,
+        label: timerState.label.trim() || "Focus Session",
+        createdAt: new Date().toISOString(),
+      };
+      state.studySessions.unshift(entry);
+      timerState.sessionSec = 0;
+      timerState.elapsedSec = 0;
+      timerState.remainingSec = timerState.mode === "countdown" ? timerState.presetMin * 60 : 0;
+      saveLocalMirror();
+      renderSectionBadges();
+      showToast(
+        autoCompleted
+          ? `Focus block finished · ${fmtStudyShort(sec)} logged`
+          : `Logged ${fmtStudyShort(sec)} study session`
+      );
+      if (IS_DESKTOP && window.lcDesktop?.addStudySession) {
+        try {
+          const updated = await window.lcDesktop.addStudySession(entry);
+          if (updated) {
+            state = normalizeState(updated, state.username);
+            saveLocalMirror();
+          }
+        } catch {}
+      } else if (IS_HTTP) {
+        try {
+          const updated = await apiRequest("/api/state", {
+            method: "PUT",
+            body: JSON.stringify(state),
+          });
+          if (updated) {
+            state = normalizeState(updated, state.username);
+            saveLocalMirror();
+            setSyncIndicator(true, "Backend Synced");
+          }
+        } catch {}
+      }
+      renderAll();
+      return true;
+    },
+  };
+
+  async function saveHttpState() {
+    if (!IS_HTTP) return null;
+    try {
+      const updated = await apiRequest("/api/state", {
+        method: "PUT",
+        body: JSON.stringify(state),
+      });
+      if (updated) {
+        state = normalizeState(updated, state.username);
+        saveLocalMirror();
+        setSyncIndicator(true, "Backend Synced");
+        return updated;
+      }
+    } catch {}
+    return null;
+  }
+
+  const sectionsController = window.DeathNoteSections.createController({
+    getState: () => state,
+    setState: (next) => {
+      state = normalizeState(next, state.username);
+      saveLocalMirror();
+    },
+    saveLocalMirror,
+    saveHttpState,
+    getQuery: () => searchQuery,
+    todayStr,
+    showToast,
+    isDesktop: IS_DESKTOP,
+    isHttp: IS_HTTP,
+    renderBadges: renderSectionBadges,
+    refreshHeaderStats: renderDashboard,
+    toggleSolved,
+    openNotesDrawer,
+    timer: timerController,
+    navigateTo: (section, opts = {}) => {
+      activeSection = section;
+      if (opts.topicId) activeTopicId = opts.topicId;
+      searchQuery = "";
+      els.searchInput.value = "";
+      renderAll();
+    },
+  });
+
+  function isSolved(id) {
+    return Boolean(state.solved[String(id)]);
+  }
+
+  async function persistProblemPatch(id, patch) {
+    if (IS_DESKTOP) {
+      return window.lcDesktop.updateProblem(id, patch);
+    }
+    if (IS_HTTP) {
+      return apiRequest(`/api/problems/${String(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+    }
+    return null;
+  }
+
+  async function toggleSolved(id) {
+    const key = String(id);
+    const nextSolved = !Boolean(state.solved[key]);
+    const prevValue = state.solved[key];
+    const today = todayStr();
+
+    if (nextSolved) {
+      state.solved[key] = today;
+      justEliminatedId = id;
+    } else {
+      delete state.solved[key];
+      if (justEliminatedId === id) justEliminatedId = null;
+    }
+    saveLocalMirror();
+    renderAll();
+    if (activeDrawerId === id) syncDrawerButtons();
+
+    if (!IS_DESKTOP && !IS_HTTP) return;
+
+    try {
+      const updated = await persistProblemPatch(id, {
+        solved: nextSolved,
+        date: nextSolved ? today : null,
+      });
+      if (updated) {
+        state = normalizeState(updated, state.username);
+        saveLocalMirror();
+        setSyncIndicator(true, IS_DESKTOP ? "SQLite Synced" : "Backend Synced");
+        renderAll();
+        if (activeDrawerId === id) syncDrawerButtons();
+      }
+    } catch {
+      if (backendConnected) {
+        if (prevValue) state.solved[key] = prevValue;
+        else delete state.solved[key];
+        saveLocalMirror();
+        renderAll();
+        if (activeDrawerId === id) syncDrawerButtons();
+        setSyncIndicator(false, "Sync Error (Reverted)");
+        showToast("Could not save to database — change reverted");
+      }
+    }
+  }
+
+  async function toggleReview(id) {
+    const key = String(id);
+    const nextReview = !Boolean(state.review[key]);
+    const prevValue = state.review[key];
+
+    if (nextReview) {
+      state.review[key] = true;
+    } else {
+      delete state.review[key];
+    }
+    saveLocalMirror();
+    renderAll();
+    if (activeDrawerId === id) syncDrawerButtons();
+
+    if (!IS_DESKTOP && !IS_HTTP) return;
+
+    try {
+      const updated = await persistProblemPatch(id, { review: nextReview });
+      if (updated) {
+        state = normalizeState(updated, state.username);
+        saveLocalMirror();
+        setSyncIndicator(true, IS_DESKTOP ? "SQLite Synced" : "Backend Synced");
+        renderAll();
+        if (activeDrawerId === id) syncDrawerButtons();
+      }
+    } catch {
+      if (backendConnected) {
+        if (prevValue) state.review[key] = prevValue;
+        else delete state.review[key];
+        saveLocalMirror();
+        renderAll();
+        if (activeDrawerId === id) syncDrawerButtons();
+        showToast("Could not save review flag");
+      }
+    }
+  }
+
+  function getRankTitle(solvedTotal) {
+    if (solvedTotal >= 450) return "Shinigami";
+    if (solvedTotal >= 350) return "Successor";
+    if (solvedTotal >= 225) return "L's Equal";
+    if (solvedTotal >= 100) return "Task Force";
+    return "Investigator";
+  }
+
+  function renderDashboard() {
+    const total = problems.length;
+    const solvedTotal = problems.filter((p) => isSolved(p.id)).length;
+    const pct = Math.round((solvedTotal / total) * 100);
+    const circumference = 263.89;
+
+    renderOwnerName();
+    renderSectionBadges();
+    els.overallRingBar.style.strokeDashoffset = String(circumference * (1 - solvedTotal / total));
+    els.overallPct.textContent = `${pct}%`;
+    els.solvedCount.textContent = String(solvedTotal);
+    els.remainingCount.textContent = String(total - solvedTotal);
+    els.reviewCount.textContent = String(Object.keys(state.review).length);
+    els.rankBadge.textContent = `Rank: ${getRankTitle(solvedTotal)}`;
+
+    ["Easy", "Medium", "Hard"].forEach((diff) => {
+      const subset = problems.filter((p) => p.difficulty === diff);
+      const done = subset.filter((p) => isSolved(p.id)).length;
+      const ratio = subset.length ? (done / subset.length) * 100 : 0;
+      const key = diff.toLowerCase();
+      els[`${key}Stats`].textContent = `${done} / ${subset.length}`;
+      els[`${key}Bar`].style.width = `${ratio}%`;
+    });
+
+    // Combined Today & Last 7 Days eliminations across LeetCode + Daily + Long-Term + Project Tasks
+    const today = todayStr();
+    const weekAgo = daysAgoStr(6);
+    let tCount = 0;
+    let wCount = 0;
+    const countDate = (dateStr) => {
+      if (typeof dateStr !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
+      if (dateStr === today) tCount++;
+      if (dateStr >= weekAgo) wCount++;
+    };
+    Object.values(state.solved).forEach(countDate);
+    (state.dailyTasks || []).forEach((t) => t.done && countDate(t.doneDate));
+    (state.longTermGoals || []).forEach((g) => g.done && countDate(g.doneDate));
+    (state.projectTasks || []).forEach((t) => t.done && countDate(t.doneDate));
+
+    els.todaySolved.textContent = `${tCount} written`;
+    els.weekSolved.textContent = `${wCount} written`;
+    if (els.todayStudyStrip) {
+      const todayStudySec = (state.studySessions || [])
+        .filter((ss) => ss.date === today)
+        .reduce((acc, ss) => acc + (Number(ss.seconds) || 0), 0);
+      els.todayStudyStrip.textContent = fmtStudyShort(todayStudySec);
+    }
+
+    const priorityOrder = [
+      "topic-5", "topic-6", "topic-7", "topic-9", "topic-10",
+      "topic-11", "topic-12", "topic-13", "topic-3", "topic-14",
+      "topic-1", "topic-2", "topic-4", "topic-8", "topic-15", "topic-16",
+    ];
+    let suggested = topics[0];
+    for (const tid of priorityOrder) {
+      const hasTodo = problems.some((p) => p.topicId === tid && !isSolved(p.id));
+      if (hasTodo) {
+        suggested = topics.find((t) => t.id === tid);
+        break;
+      }
+    }
+    if (suggested) {
+      els.suggestedTopicBtn.textContent = suggested.name;
+      els.suggestedTopicBtn.dataset.topicId = suggested.id;
+    }
+  }
+
+  function renderTopicNav() {
+    let completedTopics = 0;
+    const totalSolved = problems.filter((p) => isSolved(p.id)).length;
+
+    const allBtn = `
+      <button class="topic-item ${activeTopicId === "all" ? "active" : ""}" data-topic="all">
+        <div class="topic-item-top">
+          <span class="topic-item-name">All Chapters</span>
+          <span class="topic-item-count">${totalSolved}/${problems.length}</span>
+        </div>
+        <div class="topic-mini-bar">
+          <div class="topic-mini-fill ${totalSolved === problems.length ? "complete" : ""}" style="width: ${(totalSolved / problems.length) * 100}%"></div>
+        </div>
+      </button>
+    `;
+
+    const itemsHtml = topics
+      .map((t) => {
+        const list = problems.filter((p) => p.topicId === t.id);
+        const done = list.filter((p) => isSolved(p.id)).length;
+        if (done === list.length) completedTopics++;
+        const pct = (done / list.length) * 100;
+        return `
+          <button class="topic-item ${activeTopicId === t.id ? "active" : ""}" data-topic="${t.id}">
+            <div class="topic-item-top">
+              <span class="topic-item-name">${t.name}</span>
+              <span class="topic-item-count">${done}/${list.length}</span>
+            </div>
+            <div class="topic-mini-bar">
+              <div class="topic-mini-fill ${done === list.length ? "complete" : ""}" style="width: ${pct}%"></div>
+            </div>
+          </button>
+        `;
+      })
+      .join("");
+
+    els.topicsDoneBadge.textContent = `${completedTopics}/${topics.length} sealed`;
+    els.topicNav.innerHTML = allBtn + itemsHtml;
+  }
+
+  function getFilteredProblems() {
+    const q = searchQuery.trim().toLowerCase();
+    const diffRank = { Easy: 1, Medium: 2, Hard: 3 };
+
+    let list = problems.filter((p) => {
+      if (activeTopicId !== "all" && p.topicId !== activeTopicId) return false;
+      if (diffFilter !== "all" && p.difficulty !== diffFilter) return false;
+      if (statusFilter === "solved" && !isSolved(p.id)) return false;
+      if (statusFilter === "todo" && isSolved(p.id)) return false;
+      if (statusFilter === "review" && !state.review[String(p.id)]) return false;
+      if (q) {
+        const hay = `${p.id} ${p.title} ${p.topic}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (sortMode === "id-asc") {
+      list = [...list].sort((a, b) => a.id - b.id);
+    } else if (sortMode === "todo-first") {
+      list = [...list].sort((a, b) => Number(isSolved(a.id)) - Number(isSolved(b.id)) || (a.order || a.id) - (b.order || b.id));
+    } else {
+      list = [...list].sort((a, b) => (a.order || a.id) - (b.order || b.id));
+    }
+    return list;
+  }
+
+  function formatElimDate(val) {
+    if (!val) return "";
+    if (val === "pre-existing") return "Written";
+    return `✕ ${val}`;
+  }
+
+  function problemRowHtml(p, showTopicTag) {
+    const key = String(p.id);
+    const solved = isSolved(p.id);
+    const flashClass = solved && justEliminatedId === p.id ? "just-eliminated" : "";
+    const rev = Boolean(state.review[key]);
+    const note = state.notes[key];
+    const hasNote = Boolean(note && (note.body || note.pattern || note.time || note.space));
+
+    return `
+      <div class="problem-row ${solved ? "is-solved" : ""} ${flashClass}" data-prob-id="${p.id}">
+        <button class="check-btn ${solved ? "checked" : ""}" data-action="toggle-solved" data-id="${p.id}" aria-pressed="${solved}" aria-label="Toggle eliminated for ${p.title}">
+          ${solved ? "✓" : ""}
+        </button>
+        <span class="prob-id">#${p.id}</span>
+        <div class="prob-main">
+          <a class="problem-link" href="https://leetcode.com/problems/${p.slug}/" target="_blank" rel="noopener noreferrer">${p.title}</a>
+          ${solved ? `<span class="elim-tag">${formatElimDate(state.solved[key])}</span>` : ""}
+          ${showTopicTag ? `<span class="prob-topic-tag">${p.topic.replace(/^\d+\.\s*/, "")}</span>` : ""}
+        </div>
+        <span class="diff-pill diff-${p.difficulty}">${p.difficulty}</span>
+        <button class="row-action-btn ${rev ? "review-active" : ""}" data-action="toggle-review" data-id="${p.id}" title="Flag to revisit">
+          <svg class="row-ico" viewBox="0 0 24 24" fill="${rev ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.3 6.8 19l1-5.8L3.6 9.1l5.8-.8z"/></svg>
+        </button>
+        <button class="row-action-btn ${hasNote ? "has-note" : ""}" data-action="open-notes" data-id="${p.id}" title="Margin notes">
+          <svg class="row-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+          <span>${hasNote ? "Note" : "Inscribe"}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderProblems() {
+    const filtered = getFilteredProblems();
+    const topicObj = topics.find((t) => t.id === activeTopicId);
+    els.viewTitle.textContent = topicObj ? topicObj.name : "All Chapters";
+    els.viewCount.textContent = `${filtered.length} entr${filtered.length === 1 ? "y" : "ies"}`;
+
+    if (filtered.length === 0) {
+      els.problemContainer.innerHTML = `
+        <div class="empty-state">
+          <p><strong>No targets match your current filters.</strong></p>
+          <p>Try clearing the search box or switching status/difficulty filters.</p>
+        </div>
+      `;
+      return;
+    }
+
+    const useFlatList = sortMode !== "default" || searchQuery.trim().length > 0;
+    if (useFlatList) {
+      els.problemContainer.innerHTML = `
+        <section class="topic-section">
+          <div class="problem-list">
+            ${filtered.map((p) => problemRowHtml(p, activeTopicId === "all")).join("")}
+          </div>
+        </section>
+      `;
+      if (justEliminatedId) justEliminatedId = null;
+      return;
+    }
+
+    const visibleTopics = activeTopicId === "all" ? topics : topics.filter((t) => t.id === activeTopicId);
+    const sections = visibleTopics
+      .map((t) => {
+        const items = filtered.filter((p) => p.topicId === t.id);
+        if (!items.length) return "";
+        const solvedInTopic = items.filter((p) => isSolved(p.id)).length;
+        const collapsed = Boolean(state.collapsedTopics[t.id]) && activeTopicId === "all";
+        const sortedItems = [...items].sort((a, b) => (a.order || a.id) - (b.order || b.id));
+
+        return `
+          <section class="topic-section">
+            <div class="topic-section-header" data-collapse-topic="${t.id}">
+              <div class="topic-section-title">
+                <span>${collapsed ? "▸" : "▾"}</span>
+                <span>${t.name}</span>
+              </div>
+              <div class="topic-section-meta mono">
+                <span>${solvedInTopic}/${items.length} written</span>
+              </div>
+            </div>
+            ${collapsed ? "" : `<div class="problem-list">${sortedItems.map((p) => problemRowHtml(p, false)).join("")}</div>`}
+          </section>
+        `;
+      })
+      .join("");
+
+    els.problemContainer.innerHTML = sections;
+    if (justEliminatedId) justEliminatedId = null;
+  }
+
+  function renderActiveSection() {
+    const isLc = activeSection === "leetcode";
+    els.sidebarLeetcodeContext.hidden = !isLc;
+    els.sidebarSectionContext.hidden = isLc;
+    els.leetcodeWorkspace.hidden = !isLc;
+    els.sectionWorkspace.hidden = isLc;
+
+    els.randomBtn.hidden = !isLc;
+    els.resetBtn.hidden = !isLc;
+    els.suggestionPill.hidden = !isLc;
+
+    els.sectionNav.querySelectorAll("[data-section]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.section === activeSection);
+    });
+
+    if (isLc) {
+      renderTopicNav();
+      renderProblems();
+    } else {
+      sectionsController.render(activeSection, els.sidebarSectionContext, els.sectionWorkspace);
+    }
+  }
+
+  function renderAll() {
+    renderDashboard();
+    renderActiveSection();
+  }
+
+  // Notes Drawer (LeetCode)
+  function syncDrawerButtons() {
+    if (!activeDrawerId) return;
+    const key = String(activeDrawerId);
+    const solved = isSolved(activeDrawerId);
+    const rev = Boolean(state.review[key]);
+    els.drawerSolvedBtn.textContent = solved ? "✓ Written" : "Write Name";
+    els.drawerSolvedBtn.classList.toggle("active-toggle", solved);
+    els.drawerReviewBtn.textContent = rev ? "Flagged to Revisit" : "Revisit";
+    els.drawerReviewBtn.classList.toggle("active-toggle", rev);
+  }
+
+  function openNotesDrawer(id) {
+    const p = problemMap.get(id);
+    if (!p) return;
+    activeDrawerId = id;
+    const note = state.notes[String(id)] || { time: "", space: "", pattern: "", body: "" };
+
+    els.drawerLink.hidden = false;
+    els.drawerComplexityGrid.hidden = false;
+    els.drawerPatternField.hidden = false;
+    els.drawerBodyLabel.textContent = "Cause & Conditions";
+
+    els.drawerMeta.textContent = `#${p.id} · ${p.difficulty} · ${p.topic.replace(/^\d+\.\s*/, "")}`;
+    els.drawerTitle.textContent = p.title;
+    els.drawerLink.href = `https://leetcode.com/problems/${p.slug}/`;
+    els.noteTime.value = note.time || "";
+    els.noteSpace.value = note.space || "";
+    els.notePattern.value = note.pattern || "";
+    els.noteBody.value = note.body || "";
+    els.noteSavedStatus.textContent = backendConnected
+      ? IS_DESKTOP
+        ? "Synced with SQLite"
+        : "Synced with backend"
+      : "Saved locally";
+    syncDrawerButtons();
+
+    els.drawerBackdrop.classList.add("open");
+    els.notesDrawer.classList.add("open");
+    els.notesDrawer.setAttribute("aria-hidden", "false");
+  }
+
+  async function flushDrawerNote(id) {
+    if (!id) return;
+    const key = String(id);
+    const note = state.notes[key] || null;
+    if (!IS_DESKTOP && !IS_HTTP) return;
+    try {
+      const updated = await persistProblemPatch(id, { note });
+      if (updated) {
+        state = normalizeState(updated, state.username);
+        saveLocalMirror();
+        setSyncIndicator(true, IS_DESKTOP ? "SQLite Synced" : "Backend Synced");
+        if (activeDrawerId === id) {
+          els.noteSavedStatus.textContent = IS_DESKTOP ? "Saved to lc450.db" : "Saved to progress.json";
+        }
+        renderActiveSection();
+      }
+    } catch {
+      if (activeDrawerId === id) {
+        els.noteSavedStatus.textContent = "Saved locally (sync error)";
+      }
+    }
+  }
+
+  function closeNotesDrawer() {
+    if (noteSaveTimer && activeDrawerId) {
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = null;
+      flushDrawerNote(activeDrawerId);
+    }
+    activeDrawerId = null;
+    els.drawerBackdrop.classList.remove("open");
+    els.notesDrawer.classList.remove("open");
+    els.notesDrawer.setAttribute("aria-hidden", "true");
+  }
+
+  function persistDrawerNote() {
+    if (!activeDrawerId) return;
+    const id = activeDrawerId;
+    const key = String(id);
+    const time = els.noteTime.value.trim();
+    const space = els.noteSpace.value.trim();
+    const pattern = els.notePattern.value.trim();
+    const body = els.noteBody.value;
+
+    if (!time && !space && !pattern && !body.trim()) {
+      delete state.notes[key];
+    } else {
+      state.notes[key] = { time, space, pattern, body };
+    }
+    saveLocalMirror();
+    renderActiveSection();
+
+    if (IS_DESKTOP || IS_HTTP) {
+      els.noteSavedStatus.textContent = "Saving...";
+      clearTimeout(noteSaveTimer);
+      noteSaveTimer = setTimeout(() => {
+        noteSaveTimer = null;
+        flushDrawerNote(id);
+      }, 250);
+    } else {
+      els.noteSavedStatus.textContent = "Saved locally";
+    }
+  }
+
+  // Storage & Backups Modal
+  async function openDbModal() {
+    if (!IS_DESKTOP) {
+      showToast(
+        IS_HTTP
+          ? "Connected to local Python server (progress.json)"
+          : "Opened directly via file:// (browser localStorage)"
+      );
+      return;
+    }
+    try {
+      const info = await window.lcDesktop.getDbInfo();
+      els.dbEngineVal.textContent = info.engine;
+      els.dbPathVal.textContent = info.dbPath;
+      els.dbBackupsDirVal.textContent = info.backupsDir;
+      els.dbBackupCountVal.textContent = `${info.backupCount} snapshots (auto-daily + pre-reset)`;
+      els.dbLastBackupVal.textContent = info.lastBackupAt
+        ? new Date(info.lastBackupAt).toLocaleString()
+        : "—";
+      if (els.dbUpdateStatusVal && window.lcDesktop?.getAppVersion) {
+        const ver = await window.lcDesktop.getAppVersion();
+        els.dbUpdateStatusVal.textContent = `v${ver} · github.com/Deep-the-ghost/Death-Note`;
+      }
+      els.dbModalBackdrop.classList.add("open");
+      els.dbModalBackdrop.setAttribute("aria-hidden", "false");
+    } catch {
+      showToast("Unable to read database info");
+    }
+  }
+
+  function closeDbModal() {
+    els.dbModalBackdrop.classList.remove("open");
+    els.dbModalBackdrop.setAttribute("aria-hidden", "true");
+  }
+
+  function triggerExportJson() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `death-note-backup-${todayStr()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast("Full notebook exported as JSON");
+  }
+
+  // Event Listeners
+  els.introOwnerForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const val = els.introOwnerInput.value.trim();
+    if (!val) return;
+    await saveUsername(val);
+    closeIntroSplash();
+    showToast(`Welcome, ${val}`);
+  });
+
+  els.ownerSubBtn.addEventListener("click", () => {
+    showOwnerClaimSplash(state.username || "");
+  });
+
+  els.sectionNav.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-section]");
+    if (!btn) return;
+    activeSection = btn.dataset.section;
+    searchQuery = "";
+    els.searchInput.value = "";
+    els.sidebar.classList.remove("open");
+    els.sidebarOverlay.classList.remove("open");
+    renderAll();
+  });
+
+  els.topicNav.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-topic]");
+    if (!btn) return;
+    activeTopicId = btn.dataset.topic;
+    els.sidebar.classList.remove("open");
+    els.sidebarOverlay.classList.remove("open");
+    renderAll();
+  });
+
+  els.suggestedTopicBtn.addEventListener("click", () => {
+    const tid = els.suggestedTopicBtn.dataset.topicId;
+    if (!tid) return;
+    activeTopicId = tid;
+    renderAll();
+  });
+
+  document.querySelectorAll("[data-status]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-status]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      statusFilter = btn.dataset.status;
+      renderProblems();
+    });
+  });
+
+  document.querySelectorAll("[data-diff]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-diff]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      diffFilter = btn.dataset.diff;
+      renderProblems();
+    });
+  });
+
+  els.sortSelect.addEventListener("change", (e) => {
+    sortMode = e.target.value;
+    renderProblems();
+  });
+
+  els.searchInput.addEventListener("input", (e) => {
+    searchQuery = e.target.value;
+    renderActiveSection();
+  });
+
+  els.problemContainer.addEventListener("click", async (e) => {
+    const collapseHeader = e.target.closest("[data-collapse-topic]");
+    if (collapseHeader) {
+      const tid = collapseHeader.dataset.collapseTopic;
+      state.collapsedTopics[tid] = !state.collapsedTopics[tid];
+      saveLocalMirror();
+      renderProblems();
+      if (IS_DESKTOP) {
+        window.lcDesktop.setCollapsedTopics(state.collapsedTopics).catch(() => {});
+      } else if (IS_HTTP) {
+        apiRequest("/api/ui", {
+          method: "PATCH",
+          body: JSON.stringify({ collapsedTopics: state.collapsedTopics }),
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    const actionBtn = e.target.closest("[data-action]");
+    if (!actionBtn) return;
+    const id = Number(actionBtn.dataset.id);
+    const action = actionBtn.dataset.action;
+
+    if (action === "toggle-solved") await toggleSolved(id);
+    else if (action === "toggle-review") await toggleReview(id);
+    else if (action === "open-notes") openNotesDrawer(id);
+  });
+
+  els.randomBtn.addEventListener("click", () => {
+    const candidates = getFilteredProblems().filter((p) => !isSolved(p.id));
+    if (!candidates.length) {
+      showToast("No living targets in this filter!");
+      return;
+    }
+    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    if (state.collapsedTopics[pick.topicId]) {
+      delete state.collapsedTopics[pick.topicId];
+      saveLocalMirror();
+      renderProblems();
+    }
+    const row = els.problemContainer.querySelector(`[data-prob-id="${pick.id}"]`);
+    if (row) {
+      row.scrollIntoView({ behavior: "smooth", block: "center" });
+      row.classList.remove("highlight-pick");
+      void row.offsetWidth;
+      row.classList.add("highlight-pick");
+    }
+    showToast(`Drawn: #${pick.id} ${pick.title} (${pick.difficulty})`);
+  });
+
+  els.themeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = els.themePopover.hidden;
+    els.themePopover.hidden = !open;
+    els.themeBtn.setAttribute("aria-expanded", String(open));
+  });
+
+  els.themePopover.addEventListener("click", (e) => {
+    const opt = e.target.closest("[data-pick-theme]");
+    if (!opt) return;
+    applyTheme(opt.dataset.pickTheme, true, true);
+    els.themePopover.hidden = true;
+    els.themeBtn.setAttribute("aria-expanded", "false");
+  });
+
+  document.addEventListener("click", (e) => {
+    if (els.themePopover && !els.themePopover.hidden && !els.themePickerWrap.contains(e.target)) {
+      els.themePopover.hidden = true;
+      els.themeBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+
+  els.exportBtn.addEventListener("click", triggerExportJson);
+
+  els.importInput.addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed.solved !== "object") throw new Error("Invalid format");
+        const nextState = normalizeState(parsed, state.username);
+        if (IS_DESKTOP) {
+          const saved = await window.lcDesktop.replaceState(nextState, "import");
+          state = normalizeState(saved, state.username);
+          setSyncIndicator(true, "SQLite Synced");
+        } else if (IS_HTTP) {
+          const saved = await apiRequest("/api/state", {
+            method: "PUT",
+            body: JSON.stringify(nextState),
+          });
+          state = normalizeState(saved, state.username);
+          setSyncIndicator(true, "Backend Synced");
+        } else {
+          state = nextState;
+        }
+        saveLocalMirror();
+        renderAll();
+        showToast("Backup imported (previous DB auto-backed up)!");
+      } catch {
+        showToast("Invalid backup JSON file");
+      }
+      els.importInput.value = "";
+    };
+    reader.readAsText(file);
+  });
+
+  els.resetBtn.addEventListener("click", async () => {
+    if (!confirm("Reset LeetCode progress to your initial 99 solved problems and clear LeetCode notes? (A backup will be saved first.)")) {
+      return;
+    }
+    try {
+      if (IS_DESKTOP) {
+        const saved = await window.lcDesktop.resetState();
+        state = normalizeState(saved, state.username);
+        setSyncIndicator(true, "SQLite Synced");
+      } else if (IS_HTTP) {
+        const saved = await apiRequest("/api/state", {
+          method: "PUT",
+          body: JSON.stringify({ reset: true }),
+        });
+        state = normalizeState(saved, state.username);
+        setSyncIndicator(true, "Backend Synced");
+      } else {
+        state = buildInitialState();
+      }
+      saveLocalMirror();
+      renderAll();
+      showToast("Reset LeetCode baseline to 99");
+    } catch {
+      showToast("Failed to reset database");
+    }
+  });
+
+  // DB Modal listeners
+  els.syncStatusPill.addEventListener("click", openDbModal);
+  els.closeDbModalBtn.addEventListener("click", closeDbModal);
+  els.dbModalBackdrop.addEventListener("click", (e) => {
+    if (e.target === els.dbModalBackdrop) closeDbModal();
+  });
+  els.backupNowBtn.addEventListener("click", async () => {
+    if (!IS_DESKTOP) return;
+    try {
+      const res = await window.lcDesktop.backupNow();
+      els.dbBackupCountVal.textContent = `${res.info.backupCount} snapshots (auto-daily + pre-reset)`;
+      els.dbLastBackupVal.textContent = new Date(res.timestamp).toLocaleString();
+      showToast("Manual SQLite & JSON backup created");
+    } catch {
+      showToast("Backup failed");
+    }
+  });
+  els.openBackupsFolderBtn.addEventListener("click", () => {
+    if (IS_DESKTOP) window.lcDesktop.openBackupsFolder();
+  });
+
+  if (els.checkUpdatesBtn) {
+    els.checkUpdatesBtn.addEventListener("click", async () => {
+      if (!IS_DESKTOP || !window.lcDesktop?.checkForUpdates) return;
+      els.checkUpdatesBtn.disabled = true;
+      els.checkUpdatesBtn.textContent = "Checking...";
+      try {
+        const res = await window.lcDesktop.checkForUpdates();
+        if (res?.devMode) {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = `v${res.version} · ${res.message}`;
+          showToast(res.message);
+        } else if (res?.ok && res.updateVersion && res.updateVersion !== res.version) {
+          showToast(`Downloading Death Note v${res.updateVersion}...`);
+        } else if (res?.ok) {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = `v${res.version} · Up to date`;
+          showToast(`Death Note v${res.version} is up to date`);
+        } else if (res?.message) {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = res.message;
+          showToast(res.message);
+        }
+      } catch {
+        showToast("Update check failed");
+      } finally {
+        els.checkUpdatesBtn.disabled = false;
+        els.checkUpdatesBtn.textContent = "Check Updates";
+      }
+    });
+  }
+
+  if (els.updateReadyBtn) {
+    els.updateReadyBtn.addEventListener("click", () => {
+      if (IS_DESKTOP && window.lcDesktop?.installUpdate) {
+        window.lcDesktop.installUpdate();
+      }
+    });
+  }
+
+  if (IS_DESKTOP) {
+    window.lcDesktop.onTriggerExport(triggerExportJson);
+    window.lcDesktop.onBackupDone(() => {
+      showToast("Database backup saved");
+    });
+    if (window.lcDesktop.onUpdateStatus) {
+      window.lcDesktop.onUpdateStatus((payload) => {
+        if (!payload) return;
+        if (payload.status === "available") {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = `Downloading v${payload.version}...`;
+          showToast(`Update v${payload.version} found — downloading...`);
+        } else if (payload.status === "downloading") {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = `Downloading update... ${payload.percent}%`;
+        } else if (payload.status === "downloaded") {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = `v${payload.version} ready to install`;
+          if (els.updateReadyBtn) {
+            els.updateReadyBtn.textContent = `↻ Install v${payload.version}`;
+            els.updateReadyBtn.hidden = false;
+          }
+          showToast(`Death Note v${payload.version} ready — click Install in header`);
+        } else if (payload.status === "up-to-date") {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = `v${payload.version} · Up to date`;
+        } else if (payload.status === "error") {
+          if (els.dbUpdateStatusVal) els.dbUpdateStatusVal.textContent = payload.message || "Update error";
+        }
+      });
+    }
+  }
+
+  // Drawer listeners
+  els.closeDrawerBtn.addEventListener("click", closeNotesDrawer);
+  els.drawerBackdrop.addEventListener("click", closeNotesDrawer);
+  els.drawerSolvedBtn.addEventListener("click", async () => {
+    if (!activeDrawerId) return;
+    await toggleSolved(activeDrawerId);
+  });
+  els.drawerReviewBtn.addEventListener("click", async () => {
+    if (!activeDrawerId) return;
+    await toggleReview(activeDrawerId);
+  });
+  [els.noteTime, els.noteSpace, els.notePattern, els.noteBody].forEach((input) => {
+    input.addEventListener("input", persistDrawerNote);
+  });
+
+  // Mobile sidebar
+  els.openSidebarBtn.addEventListener("click", () => {
+    els.sidebar.classList.add("open");
+    els.sidebarOverlay.classList.add("open");
+  });
+  [els.closeSidebarBtn, els.sidebarOverlay].forEach((el) => {
+    el.addEventListener("click", () => {
+      els.sidebar.classList.remove("open");
+      els.sidebarOverlay.classList.remove("open");
+    });
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && document.activeElement !== els.searchInput && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+      e.preventDefault();
+      els.searchInput.focus();
+    } else if (e.key === "Escape") {
+      if (els.themePopover && !els.themePopover.hidden) {
+        els.themePopover.hidden = true;
+        els.themeBtn.setAttribute("aria-expanded", "false");
+      } else if (els.dbModalBackdrop.classList.contains("open")) closeDbModal();
+      else if (activeDrawerId) closeNotesDrawer();
+    }
+  });
+
+  renderAll();
+  hydrateFromBackend().then(() => {
+    runStartupIntro();
+  });
+})();

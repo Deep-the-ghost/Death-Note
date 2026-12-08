@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="deathnote">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Death Note</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=13" />
+  <script defer src="data.js?v=13"></script>
+  <script defer src="sections.js?v=13"></script>
+  <script defer src="app.js?v=13"></script>
+</head>
+<body>
+  <!-- Death Note Startup Cover Splash -->
+  <div id="introOverlay" class="dn-intro-overlay" aria-hidden="false">
+    <div id="introCover" class="dn-cover">
+      <div class="dn-spine" aria-hidden="true"></div>
+      <div class="dn-cover-inner">
+        <svg class="dn-seal-svg" viewBox="0 0 80 80" aria-hidden="true">
+          <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(220,38,38,0.45)" stroke-width="1.2" stroke-dasharray="4 3" />
+          <path d="M40 12 L46 34 L68 40 L46 46 L40 68 L34 46 L12 40 L34 34 Z" fill="none" stroke="rgba(232,222,200,0.4)" stroke-width="1.2" />
+          <circle cx="40" cy="40" r="5" fill="#b91c1c" />
+        </svg>
+        <h1 class="dn-cover-title">DEATH NOTE</h1>
+        <div class="dn-divider" aria-hidden="true"><span>◆</span></div>
+        <p class="dn-cover-rule">“Whosever name is written in this note shall fall.”</p>
+
+        <div id="introOwnerStatic" class="dn-owner-static" hidden>
+          <span class="dn-owner-label">THIS NOTEBOOK BELONGS TO</span>
+          <span id="introOwnerName" class="dn-owner-value">Holder</span>
+          <span class="dn-skip-hint">Click anywhere or press any key to break the seal</span>
+        </div>
+
+        <form id="introOwnerForm" class="dn-owner-form" hidden>
+          <label class="dn-owner-label" for="introOwnerInput">INSCRIBE YOUR NAME TO CLAIM THIS NOTEBOOK</label>
+          <div class="dn-owner-input-row">
+            <input
+              id="introOwnerInput"
+              type="text"
+              maxlength="28"
+              placeholder="Write your name..."
+              autocomplete="off"
+              required
+            />
+            <button type="submit" class="btn btn-primary">Claim</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Mobile Sidebar Overlay -->
+    <div id="sidebarOverlay" class="sidebar-overlay" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Notebook Navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">DN</div>
+        <div class="brand-text">
+          <div class="brand-title">DEATH NOTE</div>
+          <div id="ownerSubBtn" class="brand-sub owner-editable" title="Click to change notebook holder">
+            Holder: <span id="ownerNameDisplay">—</span>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close sidebar">✕</button>
+      </div>
+
+      <!-- Primary Section Switcher (8 Sections in clean 2x4 grid) -->
+      <nav id="sectionNav" class="section-nav" aria-label="Notebook Sections">
+        <button class="sec-btn active" data-section="today" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span class="sec-name">Today</span>
+          </span>
+          <span id="secBadgeToday" class="sec-badge mono">0m</span>
+        </button>
+        <button class="sec-btn" data-section="dashboard" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>
+            <span class="sec-name">Dashboard</span>
+          </span>
+          <span id="secBadgeDash" class="sec-badge mono">0%</span>
+        </button>
+        <button class="sec-btn" data-section="leetcode" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 8l-5 4 5 4M15 8l5 4-5 4"/></svg>
+            <span class="sec-name">LeetCode</span>
+          </span>
+          <span id="secBadgeLeetcode" class="sec-badge mono">0/450</span>
+        </button>
+        <button class="sec-btn" data-section="daily" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span class="sec-name">Daily Goals</span>
+          </span>
+          <span id="secBadgeDaily" class="sec-badge mono">0</span>
+        </button>
+        <button class="sec-btn" data-section="longterm" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span class="sec-name">Long-Term</span>
+          </span>
+          <span id="secBadgeLongterm" class="sec-badge mono">0</span>
+        </button>
+        <button class="sec-btn" data-section="health" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 7.6a5.4 5.4 0 0 0-8.8-.8 5.4 5.4 0 0 0-8.8.8c-1.4 2.7-.4 6 2 8.2L12 21l6.8-5.2c2.4-2.2 3.4-5.5 2-8.2z"/></svg>
+            <span class="sec-name">Health</span>
+          </span>
+          <span id="secBadgeHealth" class="sec-badge mono">0/4</span>
+        </button>
+        <button class="sec-btn" data-section="projects" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>
+            <span class="sec-name">Projects</span>
+          </span>
+          <span id="secBadgeProjects" class="sec-badge mono">0</span>
+        </button>
+        <button class="sec-btn" data-section="scratchpad" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="sec-name">Black Pages</span>
+          </span>
+          <span id="secBadgeScratch" class="sec-badge mono">1</span>
+        </button>
+      </nav>
+
+      <!-- LeetCode Sidebar Context -->
+      <div id="sidebarLeetcodeContext" class="sidebar-context" hidden>
+        <section class="summary-card" aria-label="Overall Progress">
+          <div class="ring-row">
+            <div class="ring-wrap">
+              <svg class="progress-ring" viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                  <linearGradient id="ringGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="var(--accent)" />
+                    <stop offset="100%" stop-color="var(--accent-2)" />
+                  </linearGradient>
+                </defs>
+                <circle class="ring-track" cx="50" cy="50" r="42"></circle>
+                <circle id="overallRingBar" class="ring-fill" cx="50" cy="50" r="42"></circle>
+              </svg>
+              <div class="ring-center">
+                <span id="overallPct" class="ring-pct">0%</span>
+                <span class="ring-label">Claimed</span>
+              </div>
+            </div>
+            <div class="ring-stats">
+              <div class="stat-big">
+                <span id="solvedCount">0</span><span class="stat-denom"> / 450</span>
+              </div>
+              <div class="stat-sub"><span id="remainingCount">450</span> unmarked</div>
+              <div class="stat-review">
+                <span class="review-dot"></span>
+                <span id="reviewCount">0</span> flagged to revisit
+              </div>
+              <div id="rankBadge" class="stat-rank mono">Rank: Newcomer</div>
+            </div>
+          </div>
+
+          <div class="diff-bars">
+            <div class="diff-bar-item">
+              <div class="diff-bar-head">
+                <span class="diff-name easy-text">Easy</span>
+                <span id="easyStats" class="mono">0 / 0</span>
+              </div>
+              <div class="bar-track"><div id="easyBar" class="bar-fill easy-bg"></div></div>
+            </div>
+            <div class="diff-bar-item">
+              <div class="diff-bar-head">
+                <span class="diff-name medium-text">Medium</span>
+                <span id="mediumStats" class="mono">0 / 0</span>
+              </div>
+              <div class="bar-track"><div id="mediumBar" class="bar-fill medium-bg"></div></div>
+            </div>
+            <div class="diff-bar-item">
+              <div class="diff-bar-head">
+                <span class="diff-name hard-text">Hard</span>
+                <span id="hardStats" class="mono">0 / 0</span>
+              </div>
+              <div class="bar-track"><div id="hardBar" class="bar-fill hard-bg"></div></div>
+            </div>
+          </div>
+        </section>
+
+        <div class="topics-header">
+          <span>Chapters (16)</span>
+          <span id="topicsDoneBadge" class="mono">0/16 sealed</span>
+        </div>
+        <nav id="topicNav" class="topic-nav" aria-label="Topic Filter"></nav>
+      </div>
+
+      <!-- Dynamic Section Sidebar Context -->
+      <div id="sidebarSectionContext" class="sidebar-context"></div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open navigation menu">☰</button>
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="Search the ledger... (press /)"
+              autocomplete="off"
+            />
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="updateReadyBtn" class="btn btn-primary" type="button" hidden title="Restart to apply downloaded update">
+            ↻ Restart &amp; Update
+          </button>
+          <button id="randomBtn" class="btn btn-primary" title="Draw an unmarked name from current view">
+            <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 4L9 15M20 4l-6 1-7 7-3 8 8-3 7-7 1-6z"/><path d="M12 12l3 3"/></svg>
+            <span>Draw Name</span>
+          </button>
+          <div id="themePickerWrap" class="theme-picker-wrap">
+            <button id="themeBtn" class="btn btn-ghost theme-trigger-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Choose notebook theme">
+              <span class="theme-swatch-dot" aria-hidden="true"></span>
+              <span id="themeNameLabel">Death Note</span>
+              <span style="font-size:10px;opacity:0.7;">▾</span>
+            </button>
+            <div id="themePopover" class="theme-popover" role="menu" aria-label="Themes" hidden></div>
+          </div>
+          <button id="exportBtn" class="btn btn-ghost" title="Export entire notebook backup as JSON">
+            Export
+          </button>
+          <label class="btn btn-ghost file-btn" title="Import notebook backup JSON">
+            Import
+            <input id="importInput" type="file" accept="application/json" hidden />
+          </label>
+          <button id="resetBtn" class="btn btn-ghost danger-hover" title="Reset LeetCode baseline">
+            Reset
+          </button>
+        </div>
+      </header>
+
+      <!-- Journey Strip -->
+      <section class="journey-strip" aria-label="Ledger Status">
+        <button class="journey-pill pill-btn" id="syncStatusPill" type="button" title="View vault & auto-backup status">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncStatusText" class="pill-val">Connecting...</span>
+        </button>
+        <div class="journey-pill">
+          <span class="pill-label">Today</span>
+          <span id="todaySolved" class="pill-val mono">0 written</span>
+        </div>
+        <div class="journey-pill">
+          <span class="pill-label">Focus</span>
+          <span id="todayStudyStrip" class="pill-val mono">0m</span>
+        </div>
+        <div class="journey-pill">
+          <span class="pill-label">7 Days</span>
+          <span id="weekSolved" class="pill-val mono">0 written</span>
+        </div>
+        <div class="journey-pill suggestion-pill" id="suggestionPill">
+          <span id="suggestionLabel" class="pill-label">Next Chapter</span>
+          <button id="suggestedTopicBtn" class="link-btn" type="button">—</button>
+        </div>
+      </section>
+
+      <!-- LeetCode Section Workspace -->
+      <div id="leetcodeWorkspace" hidden>
+        <section class="filters-bar" aria-label="Filters">
+          <div class="filter-group" role="group" aria-label="Status Filter">
+            <button class="chip active" data-status="all">All</button>
+            <button class="chip" data-status="todo">Unmarked</button>
+            <button class="chip" data-status="solved">Written</button>
+            <button class="chip" data-status="review">Revisit</button>
+          </div>
+
+          <div class="filter-right">
+            <div class="filter-group" role="group" aria-label="Difficulty Filter">
+              <button class="chip active" data-diff="all">Any Tier</button>
+              <button class="chip" data-diff="Easy">Easy</button>
+              <button class="chip" data-diff="Medium">Medium</button>
+              <button class="chip" data-diff="Hard">Hard</button>
+            </div>
+
+            <select id="sortSelect" class="select-input" aria-label="Sort problems">
+              <option value="default">Order: Topic Progression</option>
+              <option value="id-asc">Order: # Ascending</option>
+              <option value="todo-first">Order: Unmarked First</option>
+            </select>
+          </div>
+        </section>
+
+        <div class="view-meta">
+          <h1 id="viewTitle" class="view-title">All Chapters</h1>
+          <span id="viewCount" class="view-count mono">450 entries</span>
+        </div>
+
+        <div id="problemContainer" class="problem-container"></div>
+      </div>
+
+      <!-- Multi-Section Workspace (Today, Dashboard, Daily Goals, Long-Term, Health, Projects, Black Pages) -->
+      <div id="sectionWorkspace" class="section-workspace"></div>
+    </main>
+  </div>
+
+  <!-- Slide-over Notes Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop" aria-hidden="true"></div>
+  <aside id="notesDrawer" class="notes-drawer" aria-label="Margin Notes" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <div id="drawerMeta" class="drawer-meta mono">#1 · Easy</div>
+        <h2 id="drawerTitle" class="drawer-title">Two Sum</h2>
+      </div>
+      <button id="closeDrawerBtn" class="icon-btn" aria-label="Close notes">✕</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-actions-row">
+        <a id="drawerLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+          Open Problem ↗
+        </a>
+        <button id="drawerSolvedBtn" class="btn btn-ghost" type="button">Write Name</button>
+        <button id="drawerReviewBtn" class="btn btn-ghost" type="button">Revisit</button>
+      </div>
+
+      <div id="drawerComplexityGrid" class="complexity-grid">
+        <label class="field">
+          <span>Time Complexity</span>
+          <input id="noteTime" type="text" placeholder="e.g. O(n)" />
+        </label>
+        <label class="field">
+          <span>Space Complexity</span>
+          <input id="noteSpace" type="text" placeholder="e.g. O(n)" />
+        </label>
+      </div>
+
+      <label id="drawerPatternField" class="field">
+        <span>Method / Pattern</span>
+        <input id="notePattern" type="text" placeholder="e.g. HashMap, Monotonic stack..." />
+      </label>
+
+      <label class="field notes-field">
+        <span id="drawerBodyLabel">Cause &amp; Conditions</span>
+        <textarea id="noteBody" rows="12" placeholder="Record edge cases, key insight, or pitfalls..."></textarea>
+      </label>
+
+      <div class="drawer-footer">
+        <span id="noteSavedStatus" class="saved-status">Sealed in vault</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Storage & Backups Modal -->
+  <div id="dbModalBackdrop" class="modal-backdrop" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="dbModalTitle">
+      <div class="modal-header">
+        <div>
+          <div class="drawer-meta mono">SEALED VAULT &amp; MIRROR</div>
+          <h2 id="dbModalTitle" class="drawer-title">Ledger Storage</h2>
+        </div>
+        <button id="closeDbModalBtn" class="icon-btn" aria-label="Close storage dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="db-kv">
+          <span class="db-k">Engine</span>
+          <span id="dbEngineVal" class="db-v mono">—</span>
+        </div>
+        <div class="db-kv">
+          <span class="db-k">Database File</span>
+          <span id="dbPathVal" class="db-v mono path-val">—</span>
+        </div>
+        <div class="db-kv">
+          <span class="db-k">Uninstall-Safe Backups Folder</span>
+          <span id="dbBackupsDirVal" class="db-v mono path-val">—</span>
+        </div>
+        <div class="db-kv">
+          <span class="db-k">Rolling Snapshots</span>
+          <span id="dbBackupCountVal" class="db-v mono">0</span>
+        </div>
+        <div class="db-kv">
+          <span class="db-k">Last Backup</span>
+          <span id="dbLastBackupVal" class="db-v mono">—</span>
+        </div>
+        <div class="db-kv">
+          <span class="db-k">App Version &amp; Updates</span>
+          <span id="dbUpdateStatusVal" class="db-v mono">v1.0.0 · Deep-the-ghost/Death-Note</span>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button id="backupNowBtn" class="btn btn-primary" type="button">Backup Now</button>
+        <button id="checkUpdatesBtn" class="btn btn-ghost" type="button">Check Updates</button>
+        <button id="openBackupsFolderBtn" class="btn btn-ghost" type="button">Open Backups Folder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
