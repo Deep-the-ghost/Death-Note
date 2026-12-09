@@ -39,6 +39,8 @@
     "files": [
       "electron/**/*",
       "assets/**/*",
+      "vendor/**/*",
+      "manifest.webmanifest",
       "*.html",
       "*.css",
       "*.js",

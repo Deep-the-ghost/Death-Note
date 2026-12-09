@@ -185,7 +185,7 @@ function registerIpc() {
   ipcMain.handle("cloud:signInEmail", (_evt, email, password) => cloud.signInWithEmail(email, password));
   ipcMain.handle("cloud:signUpEmail", (_evt, email, password) => cloud.signUpWithEmail(email, password));
   ipcMain.handle("cloud:signOut", () => cloud.signOut());
-  ipcMain.handle("cloud:syncNow", () => cloud.pushNow());
+  ipcMain.handle("cloud:syncNow", () => cloud.syncSmart());
   ipcMain.handle("cloud:fetchLeaderboard", () => cloud.fetchLeaderboard());
   ipcMain.handle("cloud:fetchBuddyRequests", () => cloud.fetchBuddyRequests());
   ipcMain.handle("cloud:sendBuddyRequest", (_evt, buddyUserId) => cloud.sendBuddyRequest(buddyUserId));
@@ -304,14 +304,12 @@ app.whenReady().then(async () => {
 });
 
 app.on("before-quit", async (e) => {
-  if (cloud && cloud.syncTimer && !isFlushingBeforeQuit) {
+  if (cloud && cloud.hasPendingSync() && !isFlushingBeforeQuit) {
     e.preventDefault();
     isFlushingBeforeQuit = true;
-    clearTimeout(cloud.syncTimer);
-    cloud.syncTimer = null;
     try {
       await Promise.race([
-        cloud.pushNow(),
+        cloud.flushPendingSync(),
         new Promise((r) => setTimeout(r, 2500)),
       ]);
     } catch {}

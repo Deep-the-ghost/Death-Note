@@ -2064,7 +2064,7 @@
       const auth = cloud?.getAuth ? cloud.getAuth() : { signedIn: false };
       const localHonor = cloud?.computeLocalHonor ? cloud.computeLocalHonor() : { honorTotal: 0 };
 
-      if (!skipAutoFetch && isDesktop && auth.signedIn && Date.now() - lbState.fetchedAt > 15000 && !lbState.loading) {
+      if (!skipAutoFetch && auth.signedIn && Date.now() - lbState.fetchedAt > 15000 && !lbState.loading) {
         queueMicrotask(() => {
           if (!getActiveSection || getActiveSection() === "leaderboard") {
             refreshLeaderboardData(sidebarEl, mainEl, true);
@@ -2114,19 +2114,6 @@
           renderLeaderboard(sidebarEl, mainEl, true);
         });
       });
-
-      if (!isDesktop) {
-        mainEl.innerHTML = `
-          <div class="view-meta">
-            <h1 class="view-title">Task Force · Leaderboard</h1>
-          </div>
-          <div class="empty-state">
-            <p><strong>Cloud Leaderboard is active inside the Death Note desktop app.</strong></p>
-            <p>Launch Death Note on Windows and sign in with your email and password to sync stats and view buddy profiles.</p>
-          </div>
-        `;
-        return;
-      }
 
       if (!auth.signedIn) {
         mainEl.innerHTML = `
@@ -2615,7 +2602,13 @@
       else if (section === "leaderboard") renderLeaderboard(sidebarEl, mainEl);
     }
 
-    return { render, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet };
+    function resetCloudViewState() {
+      lbState = { loading: false, fetchedAt: 0, players: [], buddyRequests: [], currentUserId: null, error: "" };
+      dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
+      lbSelectedId = null;
+    }
+
+    return { render, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet, resetCloudViewState };
   }
 
   window.DeathNoteSections = { createController: renderSectionsController };

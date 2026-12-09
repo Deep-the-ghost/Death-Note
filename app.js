@@ -3,7 +3,12 @@
   const THEME_KEY = "lc450_tracker_theme_v1";
   const { topics, problems } = window.LEETCODE_DATA;
   const IS_DESKTOP = Boolean(window.lcDesktop && window.lcDesktop.isDesktop);
-  const IS_HTTP = !IS_DESKTOP && window.location.protocol.startsWith("http");
+  const WEB_CLOUD = !IS_DESKTOP && window.lcWebCloud ? window.lcWebCloud : null;
+  const IS_LOCAL_API_HOST = ["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"].includes(
+    window.location.hostname
+  );
+  const FORCE_STATIC_WEB = new URLSearchParams(window.location.search).has("web");
+  const IS_HTTP = !IS_DESKTOP && window.location.protocol.startsWith("http") && IS_LOCAL_API_HOST && !FORCE_STATIC_WEB;
 
   const problemMap = new Map(problems.map((p) => [p.id, p]));
 
@@ -125,12 +130,22 @@
   let justEliminatedId = null;
   let introDismissTimer = null;
 
-  function saveLocalMirror() {
+  function saveLocalMirror(opts = {}) {
+    const markDirty = opts.markDirty !== false;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Ignore storage quota issues
     }
+    if (!IS_DESKTOP && markDirty && WEB_CLOUD && cloudAuth.signedIn) {
+      WEB_CLOUD.scheduleSync();
+    }
+  }
+
+  function getIdleSyncLabel() {
+    if (IS_DESKTOP) return cloudAuth.signedIn ? "SQLite + Cloud" : "SQLite Vault";
+    if (cloudAuth.signedIn) return IS_HTTP ? "Local + Cloud" : "Cloud Synced";
+    return IS_HTTP ? "Backend Synced" : "Local Browser Vault";
   }
 
   function setSyncIndicator(online, label) {
@@ -154,6 +169,26 @@
     return resp.json();
   }
 
+  if (WEB_CLOUD) {
+    WEB_CLOUD.setStateBridge({
+      getProblemMeta: () => problemMap,
+      getState: () => state,
+      replaceState: (snap) => {
+        state = normalizeState(snap, state.username);
+        if (state.theme) applyTheme(state.theme, false, false);
+        saveLocalMirror({ markDirty: false });
+        renderAll();
+        if (activeDrawerId) syncDrawerButtons();
+        return state;
+      },
+      setUsername: (name) => {
+        state.username = String(name || "").trim();
+        saveLocalMirror({ markDirty: false });
+        renderAll();
+      },
+    });
+  }
+
   async function hydrateFromBackend() {
     if (IS_DESKTOP) {
       try {
@@ -164,12 +199,24 @@
         state = normalizeState(dbState, state.username);
         if (state.theme) applyTheme(state.theme, false, false);
         cloudAuth = { signedIn: Boolean(auth?.signedIn), user: auth?.user || null, skippedOffline: false };
-        saveLocalMirror();
-        setSyncIndicator(true, cloudAuth.signedIn ? "SQLite + Cloud" : "SQLite Vault");
+        saveLocalMirror({ markDirty: false });
+        setSyncIndicator(true, getIdleSyncLabel());
         renderAll();
         if (activeDrawerId) syncDrawerButtons();
         if (cloudAuth.signedIn && window.lcDesktop.cloudSyncNow) {
-          window.lcDesktop.cloudSyncNow().catch(() => {});
+          window.lcDesktop
+            .cloudSyncNow()
+            .then((syncRes) => {
+              if (syncRes?.pulledFromCloud && syncRes.state) {
+                state = normalizeState(syncRes.state, state.username);
+                if (state.theme) applyTheme(state.theme, false, false);
+                saveLocalMirror({ markDirty: false });
+                renderAll();
+                if (activeDrawerId) syncDrawerButtons();
+                showToast("Synced latest progress from cloud");
+              }
+            })
+            .catch(() => {});
         }
       } catch {
         setSyncIndicator(false, "SQLite Error");
@@ -177,21 +224,40 @@
       return;
     }
 
-    if (!IS_HTTP) {
-      setSyncIndicator(false, "Local Browser Storage");
-      return;
+    let localHttpOk = false;
+    if (IS_HTTP) {
+      try {
+        const serverState = await apiRequest("/api/state");
+        state = normalizeState(serverState, state.username);
+        if (state.theme) applyTheme(state.theme, false, false);
+        saveLocalMirror({ markDirty: false });
+        localHttpOk = true;
+      } catch {
+        localHttpOk = false;
+      }
     }
-    try {
-      const serverState = await apiRequest("/api/state");
-      state = normalizeState(serverState, state.username);
-      if (state.theme) applyTheme(state.theme, false, false);
-      saveLocalMirror();
-      setSyncIndicator(true, "Backend Synced");
-      renderAll();
-      if (activeDrawerId) syncDrawerButtons();
-    } catch {
-      setSyncIndicator(false, "Backend Offline (Local)");
+
+    if (WEB_CLOUD) {
+      try {
+        const auth = await WEB_CLOUD.getAuthStatus();
+        if (auth?.signedIn) {
+          cloudAuth = { signedIn: true, user: auth.user || null, skippedOffline: false };
+          const syncRes = await WEB_CLOUD.syncNow().catch(() => null);
+          if (syncRes?.pulledFromCloud && syncRes.state) {
+            state = normalizeState(syncRes.state, state.username);
+            if (state.theme) applyTheme(state.theme, false, false);
+            saveLocalMirror({ markDirty: false });
+          }
+        }
+      } catch {
+        // Keep local browser vault
+      }
     }
+
+    const online = cloudAuth.signedIn || localHttpOk;
+    setSyncIndicator(online, getIdleSyncLabel());
+    renderAll();
+    if (activeDrawerId) syncDrawerButtons();
   }
 
   function todayStr() {
@@ -210,9 +276,6 @@
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
   }
-
-  const SUPABASE_REST_URL = "https://rjimwsgvpfjjzcrbjeiv.supabase.co";
-  const SUPABASE_REST_KEY = "sb_publishable_g7_0TwLCPyZwJ6dxTe_pfA_yIUNu9D1";
 
   let authMode = "signin"; // "signin" | "signup"
 
@@ -389,7 +452,7 @@
     localStorage.setItem(THEME_KEY, found.id);
     if (state) {
       state.theme = found.id;
-      saveLocalMirror();
+      saveLocalMirror({ markDirty: Boolean(persistRemote) });
     }
     renderThemePopover(found.id);
     if (persistRemote) {
@@ -513,40 +576,6 @@
     introDismissTimer = setTimeout(dismiss, 1500);
   }
 
-  async function browserSupabaseAuth(action, email, password) {
-    try {
-      const endpoint =
-        action === "signup"
-          ? `${SUPABASE_REST_URL}/auth/v1/signup`
-          : `${SUPABASE_REST_URL}/auth/v1/token?grant_type=password`;
-      const resp = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          apikey: SUPABASE_REST_KEY,
-        },
-        body: JSON.stringify({ email, password }),
-      });
-      const json = await resp.json().catch(() => ({}));
-      if (!resp.ok) {
-        return { ok: false, message: json.msg || json.error_description || json.error || `HTTP ${resp.status}` };
-      }
-      if (action === "signup" && !json.access_token) {
-        return {
-          ok: true,
-          needsEmailConfirm: true,
-          message: "Account created! Check your inbox to confirm email, then click Sign In.",
-        };
-      }
-      return {
-        ok: true,
-        user: { id: json.user?.id || "", email: json.user?.email || email },
-      };
-    } catch (err) {
-      return { ok: false, message: err?.message || "Network request failed" };
-    }
-  }
-
   async function handleCloudAuthResult(res) {
     if (!res?.ok) {
       setAuthFeedback(res?.message || "Authentication failed", false);
@@ -562,9 +591,9 @@
     if (res.state) {
       state = normalizeState(res.state, state.username);
       if (state.theme) applyTheme(state.theme, false, false);
-      saveLocalMirror();
+      saveLocalMirror({ markDirty: false });
     }
-    setSyncIndicator(true, IS_DESKTOP ? "SQLite + Cloud" : "Cloud Session Active");
+    setSyncIndicator(true, getIdleSyncLabel());
     renderAll();
     hideAuthSplash();
 
@@ -587,24 +616,29 @@
       try {
         const updated = await window.lcDesktop.setUsername(clean);
         state = normalizeState(updated, clean);
-        saveLocalMirror();
+        saveLocalMirror({ markDirty: false });
         renderAll();
       } catch {
         // Keep local mirror
       }
-    } else if (IS_HTTP) {
-      try {
-        const updated = await apiRequest("/api/ui", {
-          method: "PATCH",
-          body: JSON.stringify({ username: clean }),
-        });
-        if (updated) {
-          state = normalizeState(updated, clean);
-          saveLocalMirror();
-          setSyncIndicator(true, "Backend Synced");
-          renderAll();
-        }
-      } catch {}
+    } else {
+      if (IS_HTTP) {
+        try {
+          const updated = await apiRequest("/api/ui", {
+            method: "PATCH",
+            body: JSON.stringify({ username: clean }),
+          });
+          if (updated) {
+            state = normalizeState(updated, clean);
+            saveLocalMirror({ markDirty: false });
+            setSyncIndicator(true, getIdleSyncLabel());
+            renderAll();
+          }
+        } catch {}
+      }
+      if (cloudAuth.signedIn && WEB_CLOUD) {
+        WEB_CLOUD.pushNow().catch(() => {});
+      }
     }
   }
 
@@ -615,7 +649,7 @@
         ? cloudAuth.user?.email || "Cloud Synced"
         : "Offline Vault";
     }
-    if (els.sidebarSyncBtn) els.sidebarSyncBtn.hidden = !cloudAuth.signedIn || !IS_DESKTOP;
+    if (els.sidebarSyncBtn) els.sidebarSyncBtn.hidden = !cloudAuth.signedIn || (!IS_DESKTOP && !WEB_CLOUD);
     if (els.sidebarSignOutBtn) els.sidebarSignOutBtn.hidden = !cloudAuth.signedIn;
     if (els.sidebarSignInBtn) els.sidebarSignInBtn.hidden = cloudAuth.signedIn;
   }
@@ -623,9 +657,12 @@
   async function performSignOut() {
     if (IS_DESKTOP && window.lcDesktop?.cloudSignOut) {
       await window.lcDesktop.cloudSignOut().catch(() => {});
+    } else if (WEB_CLOUD) {
+      await WEB_CLOUD.signOut().catch(() => {});
     }
     cloudAuth = { signedIn: false, user: null, skippedOffline: false };
-    setSyncIndicator(IS_DESKTOP, IS_DESKTOP ? "SQLite Vault" : IS_HTTP ? "Backend Synced" : "Local Browser Storage");
+    sectionsController?.resetCloudViewState?.();
+    setSyncIndicator(IS_DESKTOP || IS_HTTP, getIdleSyncLabel());
     renderOwnerName();
     closeDbModal();
     showAuthSplash("signin");
@@ -732,59 +769,14 @@
   }
 
   function computeLocalHonorSummary(s) {
-    const isDt = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-    const quota = Math.max(1, Math.min(5, Number(s?.dailyLcQuota) || 2));
-    const cfg = s?.healthConfig || { mealsTarget: 2, waterTargetL: 3, sleepTargetH: 7.5, exerciseEnabled: true };
-    const hTotal = cfg.exerciseEnabled ? 4 : 3;
-    const days = {};
-    const ensure = (d) => (days[d] = days[d] || { lc: 0, studySec: 0, hMet: 0, goals: 0 });
-    for (const dt of Object.values(s?.solved || {})) {
-      if (isDt(dt)) ensure(dt).lc++;
+    if (window.LCCloudShared?.computeHonorMetrics) {
+      const m = window.LCCloudShared.computeHonorMetrics(s, problemMap);
+      return {
+        honorTotal: Number(m?.honor_total) || 0,
+        validRestSet: new Set(Array.isArray(m?.rest_dates) ? m.rest_dates : []),
+      };
     }
-    for (const ss of s?.studySessions || []) {
-      if (isDt(ss?.date)) ensure(ss.date).studySec += Number(ss.seconds) || 0;
-    }
-    for (const [dt, e] of Object.entries(s?.healthLogs || {})) {
-      if (!isDt(dt) || !e) continue;
-      let met = 0;
-      if ((e.meals || 0) >= (cfg.mealsTarget || 2)) met++;
-      if ((e.waterL || 0) >= (cfg.waterTargetL || 3)) met++;
-      if ((e.sleepH || 0) >= (cfg.sleepTargetH || 7.5)) met++;
-      if (cfg.exerciseEnabled && e.exerciseDone) met++;
-      ensure(dt).hMet = Math.max(ensure(dt).hMet, met);
-    }
-    for (const t of s?.dailyTasks || []) if (t?.done && isDt(t.doneDate)) ensure(t.doneDate).goals++;
-    for (const g of s?.longTermGoals || []) if (g?.done && isDt(g.doneDate)) ensure(g.doneDate).goals++;
-    for (const p of s?.projectTasks || []) if (p?.done && isDt(p.doneDate)) ensure(p.doneDate).goals++;
-
-    const getWeekKey = (iso) => {
-      const dtObj = new Date(`${iso}T00:00:00`);
-      const day = dtObj.getDay();
-      const diff = day === 0 ? -6 : 1 - day;
-      dtObj.setDate(dtObj.getDate() + diff);
-      return `${dtObj.getFullYear()}-${String(dtObj.getMonth() + 1).padStart(2, "0")}-${String(dtObj.getDate()).padStart(2, "0")}`;
-    };
-    const validRestSet = new Set();
-    const restWkUsed = new Set();
-    for (const rIso of Array.isArray(s?.restDates) ? [...new Set(s.restDates.filter(isDt))].sort() : []) {
-      const wk = getWeekKey(rIso);
-      if (!restWkUsed.has(wk)) {
-        restWkUsed.add(wk);
-        validRestSet.add(rIso);
-      }
-    }
-
-    // Pre-existing solves earn 0 Honor points so leaderboard competition starts fairly.
-    let honorTotal = 0;
-    for (const d of Object.values(days)) {
-      honorTotal += Math.round(
-        Math.min(1, d.lc / quota) * 25 +
-        Math.min(1, d.studySec / 3600) * 25 +
-        Math.min(1, d.hMet / Math.max(1, hTotal)) * 25 +
-        (d.goals >= 1 ? 25 : 0)
-      );
-    }
-    return { honorTotal, validRestSet };
+    return { honorTotal: 0, validRestSet: new Set() };
   }
 
   function isoAddDays(baseIso, deltaDays) {
@@ -1127,7 +1119,7 @@
           const updated = await window.lcDesktop.addStudySession(entry);
           if (updated) {
             state = normalizeState(updated, state.username);
-            saveLocalMirror();
+            saveLocalMirror({ markDirty: false });
           }
         } catch {}
       } else if (IS_HTTP) {
@@ -1138,8 +1130,8 @@
           });
           if (updated) {
             state = normalizeState(updated, state.username);
-            saveLocalMirror();
-            setSyncIndicator(true, "Backend Synced");
+            saveLocalMirror({ markDirty: false });
+            setSyncIndicator(true, getIdleSyncLabel());
           }
         } catch {}
       }
@@ -1168,8 +1160,8 @@
           });
           if (updated) {
             lastUpdated = updated;
-            saveLocalMirror();
-            setSyncIndicator(true, "Backend Synced");
+            saveLocalMirror({ markDirty: false });
+            setSyncIndicator(true, getIdleSyncLabel());
           }
         } while (httpSaveQueued);
       } catch {} finally {
@@ -1185,7 +1177,7 @@
     setState: (next) => {
       const norm = normalizeState(next, state.username);
       Object.assign(state, norm);
-      saveLocalMirror();
+      saveLocalMirror({ markDirty: false });
     },
     saveLocalMirror,
     saveHttpState,
@@ -1212,50 +1204,54 @@
       getAuth: () => cloudAuth,
       openAuthModal: () => showAuthSplash(),
       syncNow: async () => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudSyncNow) return { ok: false };
-        return window.lcDesktop.cloudSyncNow();
+        if (IS_DESKTOP && window.lcDesktop?.cloudSyncNow) return window.lcDesktop.cloudSyncNow();
+        if (WEB_CLOUD) return WEB_CLOUD.syncNow();
+        return { ok: false };
       },
       fetchLeaderboard: async () => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudFetchLeaderboard) {
-          return { ok: false, signedIn: false, players: [] };
-        }
-        return window.lcDesktop.cloudFetchLeaderboard();
+        if (IS_DESKTOP && window.lcDesktop?.cloudFetchLeaderboard) return window.lcDesktop.cloudFetchLeaderboard();
+        if (WEB_CLOUD) return WEB_CLOUD.fetchLeaderboard();
+        return { ok: false, signedIn: false, players: [] };
       },
       fetchBuddyRequests: async () => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudFetchBuddyRequests) {
-          return { ok: false, requests: [] };
-        }
-        return window.lcDesktop.cloudFetchBuddyRequests();
+        if (IS_DESKTOP && window.lcDesktop?.cloudFetchBuddyRequests) return window.lcDesktop.cloudFetchBuddyRequests();
+        if (WEB_CLOUD) return WEB_CLOUD.fetchBuddyRequests();
+        return { ok: false, requests: [] };
       },
       sendBuddyRequest: async (buddyUserId) => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudSendBuddyRequest) {
-          return { ok: false, message: "Sign in on Windows desktop app to send DM requests." };
+        if (IS_DESKTOP && window.lcDesktop?.cloudSendBuddyRequest) {
+          return window.lcDesktop.cloudSendBuddyRequest(buddyUserId);
         }
-        return window.lcDesktop.cloudSendBuddyRequest(buddyUserId);
+        if (WEB_CLOUD) return WEB_CLOUD.sendBuddyRequest(buddyUserId);
+        return { ok: false, message: "Sign in to send DM requests." };
       },
       respondBuddyRequest: async (requestId, decision) => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudRespondBuddyRequest) {
-          return { ok: false, message: "Desktop app required." };
+        if (IS_DESKTOP && window.lcDesktop?.cloudRespondBuddyRequest) {
+          return window.lcDesktop.cloudRespondBuddyRequest(requestId, decision);
         }
-        return window.lcDesktop.cloudRespondBuddyRequest(requestId, decision);
+        if (WEB_CLOUD) return WEB_CLOUD.respondBuddyRequest(requestId, decision);
+        return { ok: false, message: "Sign in required." };
       },
       removeBuddyRequest: async (buddyUserId) => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudRemoveBuddyRequest) {
-          return { ok: false };
+        if (IS_DESKTOP && window.lcDesktop?.cloudRemoveBuddyRequest) {
+          return window.lcDesktop.cloudRemoveBuddyRequest(buddyUserId);
         }
-        return window.lcDesktop.cloudRemoveBuddyRequest(buddyUserId);
+        if (WEB_CLOUD) return WEB_CLOUD.removeBuddyRequest(buddyUserId);
+        return { ok: false };
       },
       fetchMessages: async (buddyUserId) => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudFetchMessages) {
-          return { ok: false, messages: [] };
+        if (IS_DESKTOP && window.lcDesktop?.cloudFetchMessages) {
+          return window.lcDesktop.cloudFetchMessages(buddyUserId);
         }
-        return window.lcDesktop.cloudFetchMessages(buddyUserId);
+        if (WEB_CLOUD) return WEB_CLOUD.fetchPrivateMessages(buddyUserId);
+        return { ok: false, messages: [] };
       },
       sendMessage: async (buddyUserId, body, kind = "text") => {
-        if (!IS_DESKTOP || !window.lcDesktop?.cloudSendMessage) {
-          return { ok: false, message: "Sign in on Windows desktop app to send private messages." };
+        if (IS_DESKTOP && window.lcDesktop?.cloudSendMessage) {
+          return window.lcDesktop.cloudSendMessage(buddyUserId, body, kind);
         }
-        return window.lcDesktop.cloudSendMessage(buddyUserId, body, kind);
+        if (WEB_CLOUD) return WEB_CLOUD.sendPrivateMessage(buddyUserId, body, kind);
+        return { ok: false, message: "Sign in to send private messages." };
       },
       computeLocalHonor: () => computeLocalHonorSummary(state),
     },
@@ -1323,8 +1319,8 @@
       if (updated) {
         Object.assign(state, normalizeState(updated, state.username));
         state.srsData = pendingSrsSnapshot;
-        saveLocalMirror();
-        setSyncIndicator(true, IS_DESKTOP ? "SQLite Synced" : "Backend Synced");
+        saveLocalMirror({ markDirty: false });
+        setSyncIndicator(true, getIdleSyncLabel());
         renderAll();
         if (activeDrawerId === id) syncDrawerButtons();
       }
@@ -1369,8 +1365,8 @@
       const updated = await persistProblemPatch(id, { review: nextReview });
       if (updated) {
         state = normalizeState(updated, state.username);
-        saveLocalMirror();
-        setSyncIndicator(true, IS_DESKTOP ? "SQLite Synced" : "Backend Synced");
+        saveLocalMirror({ markDirty: false });
+        setSyncIndicator(true, getIdleSyncLabel());
         renderAll();
         if (activeDrawerId === id) syncDrawerButtons();
       }
@@ -1729,8 +1725,8 @@
       const updated = await persistProblemPatch(id, { note });
       if (updated) {
         state = normalizeState(updated, state.username);
-        saveLocalMirror();
-        setSyncIndicator(true, IS_DESKTOP ? "SQLite Synced" : "Backend Synced");
+        saveLocalMirror({ markDirty: false });
+        setSyncIndicator(true, getIdleSyncLabel());
         if (activeDrawerId === id) {
           els.noteSavedStatus.textContent = IS_DESKTOP ? "Saved to lc450.db" : "Saved to progress.json";
         }
@@ -1780,7 +1776,7 @@
         flushDrawerNote(id);
       }, 250);
     } else {
-      els.noteSavedStatus.textContent = "Saved locally";
+      els.noteSavedStatus.textContent = cloudAuth.signedIn && WEB_CLOUD ? "Saved locally + Cloud" : "Saved locally";
     }
   }
 
@@ -1788,24 +1784,26 @@
   async function openDbModal() {
     if (!IS_DESKTOP) {
       els.dbEngineVal.textContent = IS_HTTP
-        ? "Python HTTP Server (progress.json)"
-        : "Browser LocalStorage (Offline)";
+        ? "Python HTTP Server + Cloud"
+        : WEB_CLOUD
+          ? "Browser LocalStorage + Supabase Cloud"
+          : "Browser LocalStorage (Offline)";
       els.dbPathVal.textContent = IS_HTTP ? "leetcode-tracker/progress.json" : "window.localStorage";
       els.dbBackupsDirVal.textContent = "Use Export JSON / Import JSON below";
       els.dbBackupCountVal.textContent = `${Object.keys(state.solved || {}).length} LeetCode entries tracked`;
       els.dbLastBackupVal.textContent = "Manual JSON export";
       if (els.dbUpdateStatusVal) {
-        els.dbUpdateStatusVal.textContent = "Browser mode · Windows app auto-updates via GitHub Releases";
+        els.dbUpdateStatusVal.textContent = "Web Edition · Always up to date";
       }
       if (els.dbCloudEmailVal) {
         els.dbCloudEmailVal.textContent = cloudAuth.signedIn
-          ? `${cloudAuth.user?.email || "Signed in"} (Auth Active)`
-          : "Offline Vault (Sign in on Windows app for Cloud Sync)";
+          ? `${cloudAuth.user?.email || "Signed in"} (Synced)`
+          : "Offline Vault (Sign in for Cloud Sync)";
       }
       if (els.backupNowBtn) els.backupNowBtn.hidden = true;
       if (els.checkUpdatesBtn) els.checkUpdatesBtn.hidden = true;
       if (els.openBackupsFolderBtn) els.openBackupsFolderBtn.hidden = true;
-      if (els.syncCloudNowBtn) els.syncCloudNowBtn.hidden = true;
+      if (els.syncCloudNowBtn) els.syncCloudNowBtn.hidden = !cloudAuth.signedIn || !WEB_CLOUD;
       if (els.cloudSignOutBtn) els.cloudSignOutBtn.hidden = !cloudAuth.signedIn;
       if (els.cloudSignInOpenBtn) els.cloudSignInOpenBtn.hidden = cloudAuth.signedIn;
       els.dbModalBackdrop.classList.add("open");
@@ -1923,8 +1921,13 @@
             authMode === "signup"
               ? await window.lcDesktop.cloudSignUpEmail(email, pass)
               : await window.lcDesktop.cloudSignInEmail(email, pass);
+        } else if (WEB_CLOUD) {
+          res =
+            authMode === "signup"
+              ? await WEB_CLOUD.signUpWithEmail(email, pass)
+              : await WEB_CLOUD.signInWithEmail(email, pass);
         } else {
-          res = await browserSupabaseAuth(authMode, email, pass);
+          res = { ok: false, message: "Cloud SDK unavailable." };
         }
         await handleCloudAuthResult(res);
       } finally {
@@ -2166,19 +2169,36 @@
     if (IS_DESKTOP) window.lcDesktop.openBackupsFolder();
   });
 
-  if (els.syncCloudNowBtn) {
-    els.syncCloudNowBtn.addEventListener("click", async () => {
-      if (!IS_DESKTOP || !window.lcDesktop?.cloudSyncNow) return;
-      els.syncCloudNowBtn.disabled = true;
-      els.syncCloudNowBtn.textContent = "Syncing...";
-      try {
-        const res = await window.lcDesktop.cloudSyncNow();
+  async function triggerManualCloudSync(btn, idleText) {
+    const syncFn =
+      IS_DESKTOP && window.lcDesktop?.cloudSyncNow
+        ? () => window.lcDesktop.cloudSyncNow()
+        : WEB_CLOUD
+          ? () => WEB_CLOUD.syncNow()
+          : null;
+    if (!syncFn || !btn) return;
+    btn.disabled = true;
+    btn.textContent = "Syncing...";
+    try {
+      const res = await syncFn();
+      if (res?.pulledFromCloud && res.state) {
+        state = normalizeState(res.state, state.username);
+        if (state.theme) applyTheme(state.theme, false, false);
+        saveLocalMirror({ markDirty: false });
+        renderAll();
+        if (activeDrawerId) syncDrawerButtons();
+        showToast("Synced latest progress from cloud!");
+      } else {
         showToast(res?.ok ? "Synced vault & Honor profile to cloud!" : res?.message || "Cloud sync failed");
-      } finally {
-        els.syncCloudNowBtn.disabled = false;
-        els.syncCloudNowBtn.textContent = "Sync Cloud";
       }
-    });
+    } finally {
+      btn.disabled = false;
+      btn.textContent = idleText;
+    }
+  }
+
+  if (els.syncCloudNowBtn) {
+    els.syncCloudNowBtn.addEventListener("click", () => triggerManualCloudSync(els.syncCloudNowBtn, "Sync Cloud"));
   }
 
   if (els.cloudSignInOpenBtn) {
@@ -2195,18 +2215,7 @@
     els.sidebarSignOutBtn.addEventListener("click", performSignOut);
   }
   if (els.sidebarSyncBtn) {
-    els.sidebarSyncBtn.addEventListener("click", async () => {
-      if (!IS_DESKTOP || !window.lcDesktop?.cloudSyncNow) return;
-      els.sidebarSyncBtn.disabled = true;
-      els.sidebarSyncBtn.textContent = "Syncing...";
-      try {
-        const res = await window.lcDesktop.cloudSyncNow();
-        showToast(res?.ok ? "Cloud synced!" : res?.message || "Sync failed");
-      } finally {
-        els.sidebarSyncBtn.disabled = false;
-        els.sidebarSyncBtn.textContent = "↻ Sync";
-      }
-    });
+    els.sidebarSyncBtn.addEventListener("click", () => triggerManualCloudSync(els.sidebarSyncBtn, "↻ Sync"));
   }
 
   if (els.cloudSignOutBtn) {
