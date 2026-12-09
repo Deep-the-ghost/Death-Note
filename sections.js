@@ -124,7 +124,17 @@
     let lcSkipOffset = 0;
     let lbSortBy = "honor_total";
     let lbSelectedId = null;
-    let lbState = { loading: false, fetchedAt: 0, players: [], buddyRequests: [], currentUserId: null, error: "" };
+    let lbState = { loading: false, fetchedAt: 0, players: [], currentUserId: null, error: "" };
+    let chatState = {
+      selectedId: null,
+      search: "",
+      mobileOpen: false,
+      inboxLoading: false,
+      inboxFetchedAt: 0,
+      inboxMap: {},
+      pollTimer: null,
+      drafts: {},
+    };
     let dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
     let lbFetchToken = 0;
     let dmFetchToken = 0;
@@ -1975,47 +1985,43 @@
       });
     }
 
-    function getPairRequest(meId, buddyId) {
-      if (!meId || !buddyId || meId === buddyId) return null;
-      return (
-        (lbState.buddyRequests || []).find(
-          (r) =>
-            (r.requester_id === meId && r.addressee_id === buddyId) ||
-            (r.requester_id === buddyId && r.addressee_id === meId)
-        ) || null
-      );
+    function stopChatPolling() {
+      if (chatState.pollTimer) {
+        clearInterval(chatState.pollTimer);
+        chatState.pollTimer = null;
+      }
     }
 
-    async function loadBuddyMessages(buddyId, sidebarEl, mainEl) {
-      const pairReq = getPairRequest(lbState.currentUserId, buddyId);
-      if (!cloud?.fetchMessages || !buddyId || buddyId === lbState.currentUserId || pairReq?.status !== "accepted") {
-        dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
-        return;
-      }
-      const myToken = ++dmFetchToken;
-      dmState.buddyId = buddyId;
-      dmState.loading = true;
-      dmState.error = "";
+    function getInitials(name) {
+      const words = String(name || "")
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+      if (!words.length) return "?";
+      if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+      return (words[0][0] + words[words.length - 1][0]).toUpperCase();
+    }
+
+    function formatChatTime(iso) {
+      if (!iso) return "";
       try {
-        const res = await cloud.fetchMessages(buddyId);
-        if (myToken !== dmFetchToken || (typeof getActiveSection === "function" && getActiveSection() !== "leaderboard")) {
-          return;
-        }
-        dmState.loading = false;
-        if (res?.ok) {
-          dmState.messages = res.messages || [];
-        } else {
-          dmState.messages = [];
-          dmState.error = res?.message || "";
-        }
-      } catch (err) {
-        if (myToken !== dmFetchToken) return;
-        dmState.loading = false;
-        dmState.error = err?.message || "Could not load private messages";
+        return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      } catch {
+        return "";
       }
-      if (!getActiveSection || getActiveSection() === "leaderboard") {
-        renderLeaderboard(sidebarEl, mainEl, true, true);
-      }
+    }
+
+    function formatChatDay(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      const localDay = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      const today = todayStr();
+      const yObj = new Date(`${today}T00:00:00`);
+      yObj.setDate(yObj.getDate() - 1);
+      const yesterday = `${yObj.getFullYear()}-${String(yObj.getMonth() + 1).padStart(2, "0")}-${String(yObj.getDate()).padStart(2, "0")}`;
+      if (localDay === today) return "Today";
+      if (localDay === yesterday) return "Yesterday";
+      return d.toLocaleDateString([], { month: "short", day: "numeric" });
     }
 
     // 7. LEADERBOARD & DETAILED BUDDY HONOR PROFILES
@@ -2028,10 +2034,7 @@
         if (alsoPush && cloud.syncNow) {
           await cloud.syncNow();
         }
-        const [res, reqRes] = await Promise.all([
-          cloud.fetchLeaderboard(),
-          cloud.fetchBuddyRequests ? cloud.fetchBuddyRequests() : Promise.resolve({ ok: true, requests: [] }),
-        ]);
+        const res = await cloud.fetchLeaderboard();
         lbState.loading = false;
         lbState.fetchedAt = Date.now();
         if (res?.ok) {
@@ -2044,11 +2047,6 @@
         } else {
           lbState.error = res?.message || "";
         }
-        if (reqRes?.ok) {
-          lbState.buddyRequests = reqRes.requests || [];
-        } else if (reqRes?.message && !lbState.error) {
-          lbState.error = reqRes.message;
-        }
       } catch (err) {
         lbState.loading = false;
         lbState.error = err?.message || "Failed to load leaderboard";
@@ -2059,7 +2057,7 @@
       renderLeaderboard(sidebarEl, mainEl, true);
     }
 
-    function renderLeaderboard(sidebarEl, mainEl, skipAutoFetch = false, skipDmFetch = false) {
+    function renderLeaderboard(sidebarEl, mainEl, skipAutoFetch = false) {
       const s = getState();
       const auth = cloud?.getAuth ? cloud.getAuth() : { signedIn: false };
       const localHonor = cloud?.computeLocalHonor ? cloud.computeLocalHonor() : { honorTotal: 0 };
@@ -2137,27 +2135,6 @@
         selected && selected.user_id !== lbState.currentUserId
           ? selected
           : players.find((p) => p.user_id !== lbState.currentUserId) || null;
-      const selectedPairReq = selected ? getPairRequest(lbState.currentUserId, selected.user_id) : null;
-      const incomingRequests = (lbState.buddyRequests || []).filter(
-        (r) => r.addressee_id === lbState.currentUserId && r.status === "pending"
-      );
-
-      if (
-        !skipDmFetch &&
-        isDesktop &&
-        auth.signedIn &&
-        selected &&
-        selected.user_id !== lbState.currentUserId &&
-        selectedPairReq?.status === "accepted" &&
-        dmState.buddyId !== selected.user_id &&
-        !dmState.loading
-      ) {
-        queueMicrotask(() => {
-          if (!getActiveSection || getActiveSection() === "leaderboard") {
-            loadBuddyMessages(selected.user_id, sidebarEl, mainEl);
-          }
-        });
-      }
       const weekRows = Array.isArray(selected?.week_breakdown) ? selected.week_breakdown : [];
       const missedDates = Array.isArray(selected?.missed_dates_7) ? selected.missed_dates_7 : [];
       const recentActs = Array.isArray(selected?.recent_activity) ? selected.recent_activity : [];
@@ -2182,30 +2159,6 @@
           <span><strong>Equal-Point Honor (100/day):</strong> LeetCode (25) · Study 60m (25) · Health (25) · Goals (25) · 1 Rest Day/wk allowed</span>
           <span class="mono" style="color:var(--accent-2);">Prior solves = 0 pts · Missed days shown openly</span>
         </div>
-
-        ${
-          incomingRequests.length > 0
-            ? `<section class="dm-req-banner">
-                <div class="dm-req-title mono">Incoming Private DM Requests (${incomingRequests.length})</div>
-                <div class="dm-req-list">
-                  ${incomingRequests
-                    .map((r) => {
-                      const reqPlayer = players.find((p) => p.user_id === r.requester_id);
-                      const reqName = reqPlayer?.username || "A Holder";
-                      return `
-                        <div class="dm-req-item">
-                          <span><strong>${esc(reqName)}</strong> wants to message you privately.</span>
-                          <div style="display:flex;gap:6px;">
-                            <button type="button" class="btn btn-primary" style="padding:4px 10px;font-size:12px;" data-req-accept="${esc(r.id)}">✓ Accept</button>
-                            <button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px;" data-req-decline="${esc(r.id)}">Decline</button>
-                          </div>
-                        </div>`;
-                    })
-                    .join("")}
-                </div>
-              </section>`
-            : ""
-        }
 
         ${
           me && otherBuddy
@@ -2262,15 +2215,6 @@
                   .map((p, idx) => {
                     const isMe = p.user_id === lbState.currentUserId;
                     const isSel = selected && p.user_id === selected.user_id;
-                    const pReq = !isMe ? getPairRequest(lbState.currentUserId, p.user_id) : null;
-                    const pBadge =
-                      pReq?.status === "accepted"
-                        ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;color:var(--easy);border-color:var(--easy-border);">DM Connected</span>`
-                        : pReq?.status === "pending" && pReq.addressee_id === lbState.currentUserId
-                          ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;color:var(--accent-2);">Request</span>`
-                          : pReq?.status === "pending"
-                            ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;">Pending</span>`
-                            : "";
                     return `
                       <button type="button" class="lb-row ${isSel ? "selected" : ""}" data-lb-pick="${esc(p.user_id)}">
                         <span class="lb-rank-badge">#${idx + 1}</span>
@@ -2278,7 +2222,6 @@
                           <div style="font-weight:700;font-size:13.5px;">
                             ${esc(p.username || "Unnamed Holder")}
                             ${isMe ? `<span class="horizon-pill" style="margin-left:6px;font-size:10px;">YOU</span>` : ""}
-                            ${pBadge}
                           </div>
                           <div class="mono" style="font-size:11px;color:var(--text-muted);">${esc(p.honor_rank || "Investigator")} · ${p.streak_days || 0}d streak</div>
                         </div>
@@ -2299,14 +2242,21 @@
         ${
           selected
             ? `<section class="cockpit-card corner-ornate">
-                <div class="cockpit-head">
+                <div class="cockpit-head" style="flex-wrap:wrap;">
                   <div class="cockpit-title">
                     <span>Profile · ${esc(selected.username || "Unnamed Holder")}</span>
                     <span class="horizon-pill">${esc(selected.honor_rank || "Investigator")}</span>
                   </div>
-                  <span class="mono" style="font-size:11.5px;color:var(--text-muted);">
-                    ${selected.question_track === "250" ? "Core 250" : "Full 450"} · Active ${selected.active_days_7 || 0}/7d · Health ${selected.health_week_score || 0}%
-                  </span>
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    <span class="mono" style="font-size:11.5px;color:var(--text-muted);">
+                      ${selected.question_track === "250" ? "Core 250" : "Full 450"} · Active ${selected.active_days_7 || 0}/7d · Health ${selected.health_week_score || 0}%
+                    </span>
+                    ${
+                      selected.user_id !== lbState.currentUserId
+                        ? `<button id="lbOpenChatBtn" type="button" class="btn btn-primary" style="padding:5px 12px;font-size:12px;">💬 Message</button>`
+                        : ""
+                    }
+                  </div>
                 </div>
                 <div class="cockpit-body">
                   <div class="study-totals-strip" style="border-top:none;padding-top:0;">
@@ -2381,217 +2331,463 @@
               </section>`
             : ""
         }
-        ${
-          selected && selected.user_id !== lbState.currentUserId
-            ? `<section id="lbDmSection" class="cockpit-card corner-ornate">
-                <div class="cockpit-head" style="flex-wrap:wrap;">
-                  <div class="cockpit-title">
-                    <span>Private Messages · ${esc(selected.username || "Buddy")}</span>
-                    <span class="horizon-pill" style="font-size:10px;">
-                      ${selectedPairReq?.status === "accepted" ? "🔒 Accepted · Only you two" : "🔒 Request Required"}
-                    </span>
-                  </div>
-                  ${
-                    selectedPairReq?.status === "accepted"
-                      ? `<div style="display:flex;gap:6px;flex-wrap:wrap;">
-                          <button type="button" class="chip" data-dm-quick="nudge" data-dm-text="⚡ Quick nudge — lock in for today!">⚡ Nudge</button>
-                          <button type="button" class="chip" data-dm-quick="respect" data-dm-text="👏 Respect — solid grind today!">👏 Respect</button>
-                          <button type="button" id="dmRefreshBtn" class="chip">↻ Refresh</button>
-                          <button type="button" id="dmDisconnectBtn" class="chip danger-hover" title="Revoke DM access">Disconnect</button>
-                        </div>`
-                      : ""
-                  }
-                </div>
-                <div class="cockpit-body">
-                  ${
-                    dmState.error
-                      ? `<div class="dn-auth-err">${esc(dmState.error)} — Re-run updated supabase/schema.sql in Supabase SQL Editor if buddy_requests/private_messages aren't updated yet.</div>`
-                      : ""
-                  }
-                  ${
-                    selectedPairReq?.status === "accepted"
-                      ? `<div id="lbDmFeed" class="dm-feed">
-                          ${
-                            dmState.loading && dmState.messages.length === 0
-                              ? `<div style="font-size:12px;color:var(--text-dim);">Loading private messages...</div>`
-                              : dmState.messages.length === 0
-                                ? `<div style="font-size:12px;color:var(--text-dim);">Request accepted! Send a private nudge or message to ${esc(selected.username || "this buddy")} below.</div>`
-                                : dmState.messages
-                                    .map((m) => {
-                                      const mine = m.sender_id === lbState.currentUserId;
-                                      const ts = m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
-                                      return `
-                                        <div class="dm-msg ${mine ? "mine" : "theirs"} ${m.kind !== "text" ? "is-ping" : ""}">
-                                          <div class="dm-msg-body">${esc(m.body)}</div>
-                                          <div class="dm-msg-meta mono">${mine ? "You" : esc(selected.username || "Buddy")} · ${esc(ts)}</div>
-                                        </div>`;
-                                    })
-                                    .join("")
-                          }
-                        </div>
-                        <form id="lbDmForm" style="display:flex;gap:8px;">
-                          <input id="lbDmInput" class="compose-input compose-grow" type="text" maxlength="500" placeholder="Send private message to ${esc(selected.username || "buddy")}..." required />
-                          <button type="submit" class="btn btn-primary" ${dmState.sending ? "disabled" : ""}>Send</button>
-                        </form>`
-                      : selectedPairReq?.status === "pending" && selectedPairReq.addressee_id === lbState.currentUserId
-                        ? `<div class="dm-gate-box">
-                            <p><strong>${esc(selected.username || "This buddy")}</strong> sent you a private message request.</p>
-                            <p style="font-size:12.5px;color:var(--text-muted);">Accept to unlock 1-on-1 DMs &amp; nudges. Neither side can message until accepted.</p>
-                            <div style="display:flex;gap:8px;margin-top:8px;">
-                              <button type="button" class="btn btn-primary" data-req-accept="${esc(selectedPairReq.id)}">✓ Accept &amp; Unlock DMs</button>
-                              <button type="button" class="btn btn-ghost" data-req-decline="${esc(selectedPairReq.id)}">Decline</button>
-                            </div>
-                          </div>`
-                        : selectedPairReq?.status === "pending" && selectedPairReq.requester_id === lbState.currentUserId
-                          ? `<div class="dm-gate-box">
-                              <p><strong>⏳ Private Message Request Sent</strong></p>
-                              <p style="font-size:12.5px;color:var(--text-muted);">Waiting for <strong>${esc(selected.username || "Buddy")}</strong> to accept. Chat appears only after acceptance.</p>
-                              <button type="button" id="dmCancelReqBtn" class="btn btn-ghost" style="margin-top:8px;">Cancel Request</button>
-                            </div>`
-                          : `<div class="dm-gate-box">
-                              <p><strong>🔒 Messages Locked Until Accepted</strong></p>
-                              <p style="font-size:12.5px;color:var(--text-muted);">
-                                ${selectedPairReq?.status === "declined" ? "Previous request was declined. You can send a new request anytime." : `Not anyone can message randomly — send a request and wait for ${esc(selected.username || "this buddy")} to accept.`}
-                              </p>
-                              <button type="button" id="dmSendReqBtn" class="btn btn-primary" style="margin-top:8px;">Send Message Request</button>
-                            </div>`
-                  }
-                </div>
-              </section>`
-            : ""
-        }
       `;
-
-      const handleReqRespond = async (reqId, decision) => {
-        if (!cloud?.respondBuddyRequest) return;
-        const res = await cloud.respondBuddyRequest(reqId, decision);
-        if (res?.ok && res.requestRow) {
-          lbState.buddyRequests = [
-            res.requestRow,
-            ...(lbState.buddyRequests || []).filter((x) => x.id !== res.requestRow.id),
-          ];
-          dmState.buddyId = null;
-          showToast(decision === "accepted" ? "Request accepted — Private DMs unlocked!" : "Request declined");
-          renderLeaderboard(sidebarEl, mainEl, true);
-        } else {
-          showToast(res?.message || "Failed to update request");
-        }
-      };
-
-      mainEl.querySelectorAll("[data-req-accept]").forEach((btn) => {
-        btn.addEventListener("click", () => handleReqRespond(btn.dataset.reqAccept, "accepted"));
-      });
-      mainEl.querySelectorAll("[data-req-decline]").forEach((btn) => {
-        btn.addEventListener("click", () => handleReqRespond(btn.dataset.reqDecline, "declined"));
-      });
-
-      const sendReqBtn = mainEl.querySelector("#dmSendReqBtn");
-      if (sendReqBtn && selected && cloud?.sendBuddyRequest) {
-        sendReqBtn.addEventListener("click", async () => {
-          sendReqBtn.disabled = true;
-          sendReqBtn.textContent = "Sending...";
-          const res = await cloud.sendBuddyRequest(selected.user_id);
-          if (res?.ok && res.requestRow) {
-            lbState.buddyRequests = [
-              res.requestRow,
-              ...(lbState.buddyRequests || []).filter((x) => x.id !== res.requestRow.id),
-            ];
-            showToast(res.message || "Private message request sent!");
-            renderLeaderboard(sidebarEl, mainEl, true);
-          } else {
-            dmState.error = res?.message || "Failed to send request";
-            renderLeaderboard(sidebarEl, mainEl, true, true);
-          }
-        });
-      }
-
-      const cancelOrDisconnect = async () => {
-        if (!selected || !cloud?.removeBuddyRequest) return;
-        const res = await cloud.removeBuddyRequest(selected.user_id);
-        if (res?.ok) {
-          lbState.buddyRequests = (lbState.buddyRequests || []).filter(
-            (r) =>
-              !(
-                (r.requester_id === lbState.currentUserId && r.addressee_id === selected.user_id) ||
-                (r.requester_id === selected.user_id && r.addressee_id === lbState.currentUserId)
-              )
-          );
-          dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
-          showToast("Connection updated");
-          renderLeaderboard(sidebarEl, mainEl, true, true);
-        }
-      };
-      const cancelBtn = mainEl.querySelector("#dmCancelReqBtn");
-      if (cancelBtn) cancelBtn.addEventListener("click", cancelOrDisconnect);
-      const discBtn = mainEl.querySelector("#dmDisconnectBtn");
-      if (discBtn) {
-        discBtn.addEventListener("click", () => {
-          if (confirm(`Disconnect Private DMs with ${selected.username || "this buddy"}?`)) {
-            cancelOrDisconnect();
-          }
-        });
-      }
 
       const refreshBtn = mainEl.querySelector("#lbRefreshBtn");
       if (refreshBtn) {
-        refreshBtn.addEventListener("click", () => {
-          dmState.buddyId = null;
-          refreshLeaderboardData(sidebarEl, mainEl, true);
+        refreshBtn.addEventListener("click", () => refreshLeaderboardData(sidebarEl, mainEl, true));
+      }
+      const openChatBtn = mainEl.querySelector("#lbOpenChatBtn");
+      if (openChatBtn && selected && typeof navigateTo === "function") {
+        openChatBtn.addEventListener("click", () => {
+          navigateTo("chats", { chatUserId: selected.user_id });
         });
       }
       mainEl.querySelectorAll("[data-lb-pick]").forEach((btn) => {
         btn.addEventListener("click", () => {
           lbSelectedId = btn.dataset.lbPick;
-          dmState.buddyId = null;
-          dmState.messages = [];
           renderLeaderboard(sidebarEl, mainEl, true);
         });
       });
+    }
 
-      const dmFeed = mainEl.querySelector("#lbDmFeed");
-      if (dmFeed) dmFeed.scrollTop = dmFeed.scrollHeight;
+    // 8. WHATSAPP-STYLE TASK FORCE CHATS (Open Member-to-Member Messaging)
+    function getSortedChatMembers() {
+      const meId = lbState.currentUserId || cloud?.getAuth?.()?.user?.id || "";
+      const members = (lbState.players || []).filter((p) => p.user_id && p.user_id !== meId);
+      const q = chatState.search.trim().toLowerCase();
+      const filtered = q
+        ? members.filter(
+            (p) =>
+              (p.username || "").toLowerCase().includes(q) ||
+              (p.honor_rank || "").toLowerCase().includes(q)
+          )
+        : members;
 
-      const sendDm = async (bodyText, kind = "text") => {
+      return filtered.slice().sort((a, b) => {
+        const ma = chatState.inboxMap[a.user_id];
+        const mb = chatState.inboxMap[b.user_id];
+        const ta = ma?.created_at ? Date.parse(ma.created_at) || 0 : 0;
+        const tb = mb?.created_at ? Date.parse(mb.created_at) || 0 : 0;
+        if (tb !== ta) return tb - ta;
+        return (Number(b?.honor_total) || 0) - (Number(a?.honor_total) || 0);
+      });
+    }
+
+    function buildMembersListHtml(members) {
+      const meId = lbState.currentUserId || cloud?.getAuth?.()?.user?.id || "";
+      if (!members.length) {
+        return `
+          <div style="padding:26px 16px;text-align:center;color:var(--text-muted);font-size:12.5px;">
+            ${
+              chatState.search.trim()
+                ? "No members match that search."
+                : chatState.inboxLoading || lbState.loading
+                  ? "Loading Task Force members..."
+                  : "No other signed-up members yet. Share the site link with a buddy to chat!"
+            }
+          </div>`;
+      }
+      return members
+        .map((m) => {
+          const isSel = chatState.selectedId === m.user_id;
+          const last = chatState.inboxMap[m.user_id];
+          const preview = last
+            ? `${last.sender_id === meId ? "You: " : ""}${last.body}`
+            : `${m.honor_rank || "Investigator"} · ${m.honor_total || 0} pts`;
+          const timeLbl = last?.created_at ? formatChatTime(last.created_at) : `${m.streak_days || 0}d`;
+          return `
+            <button type="button" class="wa-member-row ${isSel ? "active" : ""}" data-chat-member="${esc(m.user_id)}">
+              <div class="wa-avatar">${esc(getInitials(m.username || "Holder"))}</div>
+              <div class="wa-member-meta">
+                <div class="wa-member-top">
+                  <span class="wa-member-name">${esc(m.username || "Unnamed Holder")}</span>
+                  <span class="wa-member-time mono">${esc(timeLbl)}</span>
+                </div>
+                <div class="wa-member-preview">${esc(preview)}</div>
+              </div>
+            </button>`;
+        })
+        .join("");
+    }
+
+    function buildChatFeedHtml(messages, selectedMember) {
+      const meId = lbState.currentUserId || cloud?.getAuth?.()?.user?.id || "";
+      if (dmState.loading && (!messages || messages.length === 0)) {
+        return `<div class="wa-empty-thread"><span>Loading conversation...</span></div>`;
+      }
+      if (!messages || messages.length === 0) {
+        return `
+          <div class="wa-empty-thread">
+            <div style="font-weight:600;color:var(--text);">Start chatting with ${esc(selectedMember?.username || "this member")}</div>
+            <div style="font-size:12.5px;">Send a message, streak nudge, or study check-in below.</div>
+          </div>`;
+      }
+
+      let lastDay = "";
+      return messages
+        .map((msg) => {
+          const dayLbl = formatChatDay(msg.created_at);
+          const sepHtml = dayLbl && dayLbl !== lastDay ? `<div class="wa-date-sep mono">${esc(dayLbl)}</div>` : "";
+          lastDay = dayLbl || lastDay;
+          const mine = msg.sender_id === meId;
+          return `
+            ${sepHtml}
+            <div class="wa-bubble ${mine ? "mine" : "theirs"} ${msg.kind && msg.kind !== "text" ? "is-ping" : ""}">
+              <div class="wa-bubble-body">${esc(msg.body)}</div>
+              <div class="wa-bubble-meta mono">${esc(formatChatTime(msg.created_at))}</div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    async function loadActiveChatThread(buddyId, mainEl, { background = false } = {}) {
+      if (!cloud?.fetchMessages || !buddyId) return;
+      const myToken = ++dmFetchToken;
+      dmState.buddyId = buddyId;
+      if (!background) {
+        dmState.loading = true;
+        dmState.error = "";
+      }
+      try {
+        const res = await cloud.fetchMessages(buddyId);
+        if (myToken !== dmFetchToken || (typeof getActiveSection === "function" && getActiveSection() !== "chats")) {
+          return;
+        }
+        dmState.loading = false;
+        if (res?.ok) {
+          const nextMsgs = res.messages || [];
+          const prevLast = dmState.messages[dmState.messages.length - 1]?.id;
+          const nextLast = nextMsgs[nextMsgs.length - 1]?.id;
+          const changed = nextMsgs.length !== dmState.messages.length || prevLast !== nextLast;
+          dmState.messages = nextMsgs;
+          dmState.error = "";
+          if (nextMsgs.length > 0) {
+            chatState.inboxMap[buddyId] = nextMsgs[nextMsgs.length - 1];
+          }
+          const feedEl = mainEl.querySelector("#waMessagesFeed");
+          const membersListEl = mainEl.querySelector("#waMembersList");
+          const sel = (lbState.players || []).find((p) => p.user_id === buddyId);
+          if (feedEl && (!background || changed)) {
+            const wasNearBottom = feedEl.scrollHeight - feedEl.scrollTop - feedEl.clientHeight < 90;
+            feedEl.innerHTML = buildChatFeedHtml(dmState.messages, sel);
+            if (!background || wasNearBottom) {
+              feedEl.scrollTop = feedEl.scrollHeight;
+            }
+          }
+          if (membersListEl && (!background || changed)) {
+            membersListEl.innerHTML = buildMembersListHtml(getSortedChatMembers());
+          }
+        } else {
+          dmState.error = res?.message || "";
+        }
+      } catch (err) {
+        if (myToken !== dmFetchToken) return;
+        dmState.loading = false;
+        dmState.error = err?.message || "Failed to load messages";
+      }
+      if (!background) {
+        const errBox = mainEl.querySelector("#waChatError");
+        if (errBox) {
+          const needsSql =
+            dmState.error &&
+            (dmState.error.includes("row-level security") ||
+              dmState.error.includes("buddy_requests") ||
+              dmState.error.includes("42501"));
+          errBox.textContent = dmState.error
+            ? `${dmState.error}${needsSql ? " — Run the updated supabase/schema.sql in Supabase SQL Editor to enable open chats without requests." : ""}`
+            : "";
+          errBox.hidden = !dmState.error;
+        }
+      }
+    }
+
+    async function refreshChatsData(sidebarEl, mainEl, { background = false } = {}) {
+      if (!cloud || chatState.inboxLoading) return;
+      chatState.inboxLoading = true;
+      try {
+        const needPlayers = !background || Date.now() - lbState.fetchedAt > 15000 || (lbState.players || []).length === 0;
+        const [lbRes, inboxRes] = await Promise.all([
+          needPlayers ? cloud.fetchLeaderboard() : Promise.resolve(null),
+          cloud.fetchInboxMessages ? cloud.fetchInboxMessages() : Promise.resolve({ ok: true, messages: [] }),
+        ]);
+        chatState.inboxFetchedAt = Date.now();
+        if (lbRes?.ok) {
+          lbState.players = lbRes.players || [];
+          lbState.currentUserId = lbRes.currentUserId || null;
+          lbState.fetchedAt = Date.now();
+        }
+        if (inboxRes?.ok) {
+          const meId = inboxRes.currentUserId || lbState.currentUserId || cloud?.getAuth?.()?.user?.id || "";
+          if (!lbState.currentUserId && meId) lbState.currentUserId = meId;
+          const nextMap = {};
+          for (const msg of inboxRes.messages || []) {
+            const partner = msg.sender_id === meId ? msg.recipient_id : msg.sender_id;
+            if (partner && !nextMap[partner]) {
+              nextMap[partner] = msg;
+            }
+          }
+          chatState.inboxMap = nextMap;
+        }
+      } finally {
+        chatState.inboxLoading = false;
+      }
+
+      if (typeof getActiveSection === "function" && getActiveSection() !== "chats") return;
+
+      const members = getSortedChatMembers();
+      if (!chatState.selectedId || !members.some((m) => m.user_id === chatState.selectedId)) {
+        chatState.selectedId = members[0]?.user_id || null;
+      }
+
+      if (background) {
+        const listEl = mainEl.querySelector("#waMembersList");
+        if (listEl) listEl.innerHTML = buildMembersListHtml(getSortedChatMembers());
+        if (chatState.selectedId) {
+          await loadActiveChatThread(chatState.selectedId, mainEl, { background: true });
+        }
+        return;
+      }
+
+      renderChats(sidebarEl, mainEl, true);
+    }
+
+    function ensureChatPolling(sidebarEl, mainEl) {
+      if (chatState.pollTimer) return;
+      chatState.pollTimer = setInterval(() => {
+        if (document.visibilityState !== "visible") return;
+        if (typeof getActiveSection === "function" && getActiveSection() !== "chats") {
+          stopChatPolling();
+          return;
+        }
+        const auth = cloud?.getAuth ? cloud.getAuth() : { signedIn: false };
+        if (auth.signedIn && !dmState.sending) {
+          refreshChatsData(sidebarEl, mainEl, { background: true }).catch(() => {});
+        }
+      }, 5000);
+    }
+
+    function renderChats(sidebarEl, mainEl, skipAutoFetch = false) {
+      sidebarEl.innerHTML = "";
+      const auth = cloud?.getAuth ? cloud.getAuth() : { signedIn: false };
+      if (!auth.signedIn) {
+        stopChatPolling();
+        mainEl.innerHTML = `
+          <div class="view-meta">
+            <h1 class="view-title">Task Force · Chats</h1>
+          </div>
+          <div class="empty-state">
+            <p><strong>Sign in with Email &amp; Password to message Task Force members.</strong></p>
+            <p>See every signed-up member in one place and message anyone directly like WhatsApp.</p>
+            <button id="chatsSignInBtn" type="button" class="btn btn-primary" style="margin-top:10px;">Sign In / Connect Cloud</button>
+          </div>
+        `;
+        mainEl.querySelector("#chatsSignInBtn")?.addEventListener("click", () => {
+          if (cloud?.openAuthModal) cloud.openAuthModal();
+        });
+        return;
+      }
+
+      ensureChatPolling(sidebarEl, mainEl);
+
+      if (!skipAutoFetch && (Date.now() - chatState.inboxFetchedAt > 10000 || (lbState.players || []).length === 0)) {
+        queueMicrotask(() => {
+          if (!getActiveSection || getActiveSection() === "chats") {
+            refreshChatsData(sidebarEl, mainEl, { background: false });
+          }
+        });
+      }
+
+      const members = getSortedChatMembers();
+      if (!chatState.selectedId || !members.some((m) => m.user_id === chatState.selectedId)) {
+        chatState.selectedId = members[0]?.user_id || null;
+      }
+      const selected = members.find((m) => m.user_id === chatState.selectedId) || null;
+      const draftVal = selected ? chatState.drafts[selected.user_id] || "" : "";
+
+      if (selected && dmState.buddyId !== selected.user_id && !dmState.loading) {
+        dmState.messages = [];
+        queueMicrotask(() => {
+          if (!getActiveSection || getActiveSection() === "chats") {
+            loadActiveChatThread(selected.user_id, mainEl, { background: false });
+          }
+        });
+      }
+
+      const showRlsHint =
+        dmState.error &&
+        (dmState.error.includes("row-level security") ||
+          dmState.error.includes("buddy_requests") ||
+          dmState.error.includes("42501"));
+
+      mainEl.innerHTML = `
+        <div class="wa-shell ${chatState.mobileOpen && selected ? "mobile-thread" : ""}">
+          <aside class="wa-members-col" aria-label="Task Force Members">
+            <div class="wa-members-top">
+              <div class="wa-members-head">
+                <span class="wa-members-title">Chats <span class="mono" style="font-size:11.5px;color:var(--text-muted);font-weight:500;">(${members.length})</span></span>
+                <button id="waRefreshBtn" type="button" class="chip" title="Refresh members and messages">
+                  ${chatState.inboxLoading ? "..." : "↻ Refresh"}
+                </button>
+              </div>
+              <input id="waMemberSearch" class="wa-search-input" type="search" value="${esc(chatState.search)}" placeholder="Search member..." />
+            </div>
+            <div id="waMembersList" class="wa-members-list">
+              ${buildMembersListHtml(members)}
+            </div>
+          </aside>
+
+          <section class="wa-thread-col" aria-label="Direct Conversation">
+            ${
+              selected
+                ? `<header class="wa-thread-head">
+                    <div class="wa-thread-user">
+                      <button id="waBackBtn" type="button" class="btn btn-ghost wa-back-btn">← Members</button>
+                      <div class="wa-avatar">${esc(getInitials(selected.username || "Holder"))}</div>
+                      <div style="min-width:0;">
+                        <div style="font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                          ${esc(selected.username || "Unnamed Holder")}
+                        </div>
+                        <div class="mono" style="font-size:11px;color:var(--text-muted);">
+                          ${esc(selected.honor_rank || "Investigator")} · ${selected.honor_total || 0} pts · ${selected.streak_days || 0}d streak
+                        </div>
+                      </div>
+                    </div>
+                    <div class="wa-thread-actions">
+                      <button type="button" class="chip" data-wa-quick="nudge" data-wa-text="⚡ Quick nudge — lock in for today!">⚡ Nudge</button>
+                      <button type="button" class="chip" data-wa-quick="respect" data-wa-text="👏 Respect — solid grind today!">👏 Respect</button>
+                      <button id="waThreadRefreshBtn" type="button" class="chip">↻</button>
+                    </div>
+                  </header>
+                  <div id="waChatError" class="dn-auth-err" style="margin:10px 14px 0;" ${dmState.error ? "" : "hidden"}>
+                    ${esc(dmState.error)}${showRlsHint ? " — Run the updated supabase/schema.sql in Supabase SQL Editor to enable open chats without requests." : ""}
+                  </div>
+                  <div id="waMessagesFeed" class="wa-feed">
+                    ${buildChatFeedHtml(dmState.messages, selected)}
+                  </div>
+                  <form id="waChatForm" class="wa-composer">
+                    <input id="waChatInput" class="compose-input compose-grow" type="text" maxlength="1000" value="${esc(draftVal)}" placeholder="Message ${esc(selected.username || "member")}..." required />
+                    <button id="waSendBtn" type="submit" class="btn btn-primary" ${dmState.sending ? "disabled" : ""}>Send</button>
+                  </form>`
+                : `<div class="wa-empty-thread">
+                    <div style="font-size:15px;font-weight:700;color:var(--text);">Task Force Direct Chats</div>
+                    <div style="font-size:13px;">Select any member from the left to start messaging directly.</div>
+                  </div>`
+            }
+          </section>
+        </div>
+      `;
+
+      const feedEl = mainEl.querySelector("#waMessagesFeed");
+      if (feedEl) feedEl.scrollTop = feedEl.scrollHeight;
+
+      mainEl.querySelector("#waRefreshBtn")?.addEventListener("click", () => {
+        dmState.buddyId = null;
+        refreshChatsData(sidebarEl, mainEl, { background: false });
+      });
+
+      const searchEl = mainEl.querySelector("#waMemberSearch");
+      if (searchEl) {
+        searchEl.addEventListener("input", () => {
+          chatState.search = searchEl.value;
+          const listEl = mainEl.querySelector("#waMembersList");
+          if (listEl) listEl.innerHTML = buildMembersListHtml(getSortedChatMembers());
+        });
+      }
+
+      const membersListEl = mainEl.querySelector("#waMembersList");
+      if (membersListEl) {
+        membersListEl.addEventListener("click", (e) => {
+          const row = e.target.closest("[data-chat-member]");
+          if (!row) return;
+          const pickedId = row.dataset.chatMember;
+          chatState.selectedId = pickedId;
+          chatState.mobileOpen = true;
+          dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
+          renderChats(sidebarEl, mainEl, true);
+          const inp = mainEl.querySelector("#waChatInput");
+          if (inp) inp.focus();
+        });
+      }
+
+      mainEl.querySelector("#waBackBtn")?.addEventListener("click", () => {
+        chatState.mobileOpen = false;
+        renderChats(sidebarEl, mainEl, true);
+      });
+
+      mainEl.querySelector("#waThreadRefreshBtn")?.addEventListener("click", () => {
+        if (selected) loadActiveChatThread(selected.user_id, mainEl, { background: false });
+      });
+
+      const sendChatMessage = async (bodyText, kind = "text") => {
         if (!selected || !cloud?.sendMessage || dmState.sending) return;
         const txt = String(bodyText || "").trim();
         if (!txt) return;
         dmState.sending = true;
+        const sendBtn = mainEl.querySelector("#waSendBtn");
+        if (sendBtn) sendBtn.disabled = true;
         try {
           const res = await cloud.sendMessage(selected.user_id, txt, kind);
           if (res?.ok && res.messageRow) {
             dmState.messages = [...(dmState.messages || []), res.messageRow];
+            chatState.inboxMap[selected.user_id] = res.messageRow;
             dmState.error = "";
-            renderLeaderboard(sidebarEl, mainEl, true, true);
+            if (kind === "text") chatState.drafts[selected.user_id] = "";
+            const feed = mainEl.querySelector("#waMessagesFeed");
+            if (feed) {
+              feed.innerHTML = buildChatFeedHtml(dmState.messages, selected);
+              feed.scrollTop = feed.scrollHeight;
+            }
+            const list = mainEl.querySelector("#waMembersList");
+            if (list) list.innerHTML = buildMembersListHtml(getSortedChatMembers());
+            const errBox = mainEl.querySelector("#waChatError");
+            if (errBox) {
+              errBox.textContent = "";
+              errBox.hidden = true;
+            }
           } else {
             dmState.error = res?.message || "Failed to send message";
+            const errBox = mainEl.querySelector("#waChatError");
+            if (errBox) {
+              const needsSql =
+                dmState.error.includes("row-level security") ||
+                dmState.error.includes("buddy_requests") ||
+                dmState.error.includes("42501");
+              errBox.textContent = `${dmState.error}${needsSql ? " — Run the updated supabase/schema.sql in Supabase SQL Editor to enable open chats without requests." : ""}`;
+              errBox.hidden = false;
+            }
             showToast(dmState.error);
           }
         } finally {
           dmState.sending = false;
+          if (sendBtn) sendBtn.disabled = false;
         }
       };
 
-      const dmForm = mainEl.querySelector("#lbDmForm");
-      if (dmForm) {
-        dmForm.addEventListener("submit", async (e) => {
-          e.preventDefault();
-          const inp = mainEl.querySelector("#lbDmInput");
-          const val = inp?.value.trim();
-          if (!val) return;
-          inp.value = "";
-          await sendDm(val, "text");
+      const chatInputEl = mainEl.querySelector("#waChatInput");
+      if (chatInputEl && selected) {
+        chatInputEl.addEventListener("input", () => {
+          chatState.drafts[selected.user_id] = chatInputEl.value;
         });
       }
-      mainEl.querySelectorAll("[data-dm-quick]").forEach((btn) => {
-        btn.addEventListener("click", () => sendDm(btn.dataset.dmText, btn.dataset.dmQuick));
+
+      mainEl.querySelector("#waChatForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!chatInputEl) return;
+        const val = chatInputEl.value.trim();
+        if (!val) return;
+        chatInputEl.value = "";
+        await sendChatMessage(val, "text");
+        chatInputEl.focus();
       });
-      const dmRefBtn = mainEl.querySelector("#dmRefreshBtn");
-      if (dmRefBtn && selected) {
-        dmRefBtn.addEventListener("click", () => loadBuddyMessages(selected.user_id, sidebarEl, mainEl));
-      }
+
+      mainEl.querySelectorAll("[data-wa-quick]").forEach((btn) => {
+        btn.addEventListener("click", () => sendChatMessage(btn.dataset.waText, btn.dataset.waQuick));
+      });
     }
 
     function render(section, sidebarEl, mainEl) {
+      if (section !== "chats") stopChatPolling();
       if (section === "today") renderToday(sidebarEl, mainEl);
       else if (section === "dashboard") renderDashboardView(sidebarEl, mainEl);
       else if (section === "daily") renderDaily(sidebarEl, mainEl);
@@ -2600,15 +2796,34 @@
       else if (section === "projects") renderProjects(sidebarEl, mainEl);
       else if (section === "scratchpad") renderScratchpad(sidebarEl, mainEl);
       else if (section === "leaderboard") renderLeaderboard(sidebarEl, mainEl);
+      else if (section === "chats") renderChats(sidebarEl, mainEl);
+    }
+
+    function selectChatBuddy(buddyId) {
+      if (!buddyId) return;
+      chatState.selectedId = buddyId;
+      chatState.mobileOpen = true;
+      dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
     }
 
     function resetCloudViewState() {
-      lbState = { loading: false, fetchedAt: 0, players: [], buddyRequests: [], currentUserId: null, error: "" };
+      stopChatPolling();
+      lbState = { loading: false, fetchedAt: 0, players: [], currentUserId: null, error: "" };
+      chatState = {
+        selectedId: null,
+        search: "",
+        mobileOpen: false,
+        inboxLoading: false,
+        inboxFetchedAt: 0,
+        inboxMap: {},
+        pollTimer: null,
+        drafts: {},
+      };
       dmState = { buddyId: null, loading: false, messages: [], error: "", sending: false };
       lbSelectedId = null;
     }
 
-    return { render, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet, resetCloudViewState };
+    return { render, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet, selectChatBuddy, resetCloudViewState };
   }
 
   window.DeathNoteSections = { createController: renderSectionsController };

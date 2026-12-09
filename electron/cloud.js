@@ -132,17 +132,8 @@ class CloudManager {
   fetchLeaderboard() {
     return this.service.fetchLeaderboard();
   }
-  fetchBuddyRequests() {
-    return this.service.fetchBuddyRequests();
-  }
-  sendBuddyRequest(buddyUserId) {
-    return this.service.sendBuddyRequest(buddyUserId);
-  }
-  respondBuddyRequest(requestId, decision) {
-    return this.service.respondBuddyRequest(requestId, decision);
-  }
-  removeBuddyRequest(buddyUserId) {
-    return this.service.removeBuddyRequest(buddyUserId);
+  fetchInboxMessages() {
+    return this.service.fetchInboxMessages();
   }
   fetchPrivateMessages(buddyUserId) {
     return this.service.fetchPrivateMessages(buddyUserId);

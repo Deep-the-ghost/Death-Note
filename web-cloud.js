@@ -92,10 +92,7 @@
     scheduleSync: () => service.scheduleSync(),
     markLocalDirty: () => service.markLocalDirty(),
     fetchLeaderboard: () => service.fetchLeaderboard(),
-    fetchBuddyRequests: () => service.fetchBuddyRequests(),
-    sendBuddyRequest: (buddyUserId) => service.sendBuddyRequest(buddyUserId),
-    respondBuddyRequest: (requestId, decision) => service.respondBuddyRequest(requestId, decision),
-    removeBuddyRequest: (buddyUserId) => service.removeBuddyRequest(buddyUserId),
+    fetchInboxMessages: () => service.fetchInboxMessages(),
     fetchPrivateMessages: (buddyUserId) => service.fetchPrivateMessages(buddyUserId),
     sendPrivateMessage: (buddyUserId, body, kind) => service.sendPrivateMessage(buddyUserId, body, kind),
   };

@@ -314,6 +314,7 @@
     secBadgeProjects: document.getElementById("secBadgeProjects"),
     secBadgeScratch: document.getElementById("secBadgeScratch"),
     secBadgeLeaderboard: document.getElementById("secBadgeLeaderboard"),
+    secBadgeChats: document.getElementById("secBadgeChats"),
     sidebarLeetcodeContext: document.getElementById("sidebarLeetcodeContext"),
     sidebarSectionContext: document.getElementById("sidebarSectionContext"),
     leetcodeWorkspace: document.getElementById("leetcodeWorkspace"),
@@ -766,6 +767,9 @@
     if (els.secBadgeLeaderboard) {
       els.secBadgeLeaderboard.textContent = `${computeLocalHonorSummary(state).honorTotal} pts`;
     }
+    if (els.secBadgeChats) {
+      els.secBadgeChats.textContent = cloudAuth.signedIn ? "Open" : "DM";
+    }
   }
 
   function computeLocalHonorSummary(s) {
@@ -1213,31 +1217,10 @@
         if (WEB_CLOUD) return WEB_CLOUD.fetchLeaderboard();
         return { ok: false, signedIn: false, players: [] };
       },
-      fetchBuddyRequests: async () => {
-        if (IS_DESKTOP && window.lcDesktop?.cloudFetchBuddyRequests) return window.lcDesktop.cloudFetchBuddyRequests();
-        if (WEB_CLOUD) return WEB_CLOUD.fetchBuddyRequests();
-        return { ok: false, requests: [] };
-      },
-      sendBuddyRequest: async (buddyUserId) => {
-        if (IS_DESKTOP && window.lcDesktop?.cloudSendBuddyRequest) {
-          return window.lcDesktop.cloudSendBuddyRequest(buddyUserId);
-        }
-        if (WEB_CLOUD) return WEB_CLOUD.sendBuddyRequest(buddyUserId);
-        return { ok: false, message: "Sign in to send DM requests." };
-      },
-      respondBuddyRequest: async (requestId, decision) => {
-        if (IS_DESKTOP && window.lcDesktop?.cloudRespondBuddyRequest) {
-          return window.lcDesktop.cloudRespondBuddyRequest(requestId, decision);
-        }
-        if (WEB_CLOUD) return WEB_CLOUD.respondBuddyRequest(requestId, decision);
-        return { ok: false, message: "Sign in required." };
-      },
-      removeBuddyRequest: async (buddyUserId) => {
-        if (IS_DESKTOP && window.lcDesktop?.cloudRemoveBuddyRequest) {
-          return window.lcDesktop.cloudRemoveBuddyRequest(buddyUserId);
-        }
-        if (WEB_CLOUD) return WEB_CLOUD.removeBuddyRequest(buddyUserId);
-        return { ok: false };
+      fetchInboxMessages: async () => {
+        if (IS_DESKTOP && window.lcDesktop?.cloudFetchInbox) return window.lcDesktop.cloudFetchInbox();
+        if (WEB_CLOUD) return WEB_CLOUD.fetchInboxMessages();
+        return { ok: false, messages: [] };
       },
       fetchMessages: async (buddyUserId) => {
         if (IS_DESKTOP && window.lcDesktop?.cloudFetchMessages) {
@@ -1251,13 +1234,16 @@
           return window.lcDesktop.cloudSendMessage(buddyUserId, body, kind);
         }
         if (WEB_CLOUD) return WEB_CLOUD.sendPrivateMessage(buddyUserId, body, kind);
-        return { ok: false, message: "Sign in to send private messages." };
+        return { ok: false, message: "Sign in to send messages." };
       },
       computeLocalHonor: () => computeLocalHonorSummary(state),
     },
     navigateTo: (section, opts = {}) => {
       activeSection = section;
       if (opts.topicId) activeTopicId = opts.topicId;
+      if (opts.chatUserId && sectionsController?.selectChatBuddy) {
+        sectionsController.selectChatBuddy(opts.chatUserId);
+      }
       searchQuery = "";
       els.searchInput.value = "";
       window.scrollTo(0, 0);
