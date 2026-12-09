@@ -229,7 +229,8 @@
   --shadow: 0 24px 58px rgba(0, 0, 0, 0.74), 0 0 30px rgba(147, 51, 234, 0.12);
 }
 
-[data-theme="lavender"] {
+[data-theme="lavender"],
+[data-theme="blossom-lavender"] {
   color-scheme: dark;
   --bg: #100b20;
   --bg-glow:
@@ -264,26 +265,42 @@
   --card-shadow: 0 12px 32px rgba(7, 4, 18, 0.42), inset 0 1px 0 rgba(192, 132, 252, 0.2);
 }
 
-[data-theme="lavender"] .sidebar {
-  background: linear-gradient(180deg, #171030 0%, #120c26 100%);
+[data-theme="blossom-lavender"] {
+  --surface: rgba(23, 17, 46, 0.87);
+  --surface-2: rgba(34, 26, 66, 0.90);
 }
 
-[data-theme="lavender"] .cockpit-card {
-  background: linear-gradient(155deg, #1b1438 0%, #15102b 100%);
+[data-theme="lavender"] .sidebar,
+[data-theme="blossom-lavender"] .sidebar {
+  background: linear-gradient(180deg, rgba(23, 16, 48, 0.92) 0%, rgba(18, 12, 38, 0.94) 100%);
+}
+
+[data-theme="lavender"] .cockpit-card,
+[data-theme="blossom-lavender"] .cockpit-card {
+  background: linear-gradient(155deg, rgba(27, 20, 56, 0.88) 0%, rgba(21, 16, 43, 0.92) 100%);
   box-shadow: var(--card-shadow);
 }
 
-[data-theme="lavender"] .btn-primary {
+[data-theme="lavender"] .btn-primary,
+[data-theme="blossom-lavender"] .btn-primary {
   background: linear-gradient(135deg, #a855f7 0%, #ec4899 58%, #f472b6 100%);
   border-color: rgba(244, 114, 182, 0.62);
   box-shadow: 0 6px 20px rgba(236, 72, 153, 0.28);
 }
 
 [data-theme="lavender"] .sec-btn.active,
-[data-theme="lavender"] .topic-item.active {
+[data-theme="lavender"] .topic-item.active,
+[data-theme="blossom-lavender"] .sec-btn.active,
+[data-theme="blossom-lavender"] .topic-item.active {
   background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.20));
   border-color: rgba(244, 114, 182, 0.48);
   box-shadow: 0 4px 16px rgba(168, 85, 247, 0.14);
+}
+
+[data-theme="blossom-lavender"] .theme-popover,
+[data-theme="blossom-lavender"] .modal-card,
+[data-theme="blossom-lavender"] .notes-drawer {
+  background: #17112e;
 }
 
 [data-theme="matrix-dark"] {
@@ -442,7 +459,8 @@
   --card-shadow: 0 2px 10px rgba(17, 24, 39, 0.04);
 }
 
-[data-theme="babypink"] {
+[data-theme="babypink"],
+[data-theme="blossom-babypink"] {
   color-scheme: light;
   --bg: #fff0f5;
   --bg-glow:
@@ -477,7 +495,19 @@
   --card-shadow: 0 2px 10px rgba(157, 23, 77, 0.04);
 }
 
-[data-theme="sakura"] {
+[data-theme="blossom-babypink"] {
+  --surface: rgba(255, 250, 253, 0.88);
+  --surface-2: rgba(252, 231, 241, 0.90);
+}
+
+[data-theme="blossom-babypink"] .theme-popover,
+[data-theme="blossom-babypink"] .modal-card,
+[data-theme="blossom-babypink"] .notes-drawer {
+  background: #fffafd;
+}
+
+[data-theme="sakura"],
+[data-theme="blossom-sakura"] {
   color-scheme: light;
   --bg: #fcf4f3;
   --bg-glow:
@@ -510,6 +540,24 @@
   --shadow: 0 14px 34px rgba(136, 19, 55, 0.10), 0 2px 8px rgba(136, 19, 55, 0.05);
   --sidebar-shadow: 2px 0 18px rgba(136, 19, 55, 0.055);
   --card-shadow: 0 2px 10px rgba(136, 19, 55, 0.04);
+}
+
+[data-theme="blossom-sakura"] {
+  --surface: rgba(255, 253, 252, 0.88);
+  --surface-2: rgba(250, 232, 234, 0.90);
+}
+
+[data-theme="blossom-sakura"] .theme-popover,
+[data-theme="blossom-sakura"] .modal-card,
+[data-theme="blossom-sakura"] .notes-drawer {
+  background: #fffdfc;
+}
+
+[data-theme^="blossom-"] .sidebar,
+[data-theme^="blossom-"] .cockpit-card,
+[data-theme^="blossom-"] .topic-section,
+[data-theme^="blossom-"] .wa-shell {
+  backdrop-filter: blur(4px);
 }
 
 [data-theme="matrix-light"] {
@@ -804,7 +852,7 @@ html, body {
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2);
 }
 
-.matrix-rain-canvas {
+.ambient-bg-canvas {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -812,15 +860,19 @@ html, body {
   pointer-events: none;
   z-index: 0;
   opacity: 0;
-  transition: opacity 0.28s ease;
+  transition: opacity 0.32s ease;
 }
 
-[data-theme="matrix-dark"] .matrix-rain-canvas {
+[data-theme="matrix-dark"] .ambient-bg-canvas {
   opacity: 0.72;
 }
 
-[data-theme="matrix-light"] .matrix-rain-canvas {
+[data-theme="matrix-light"] .ambient-bg-canvas {
   opacity: 0.56;
+}
+
+[data-theme^="blossom-"] .ambient-bg-canvas {
+  opacity: 0.94;
 }
 
 .app-shell {
@@ -2048,7 +2100,7 @@ html, body {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 248px;
+  width: 268px;
   max-height: 75vh;
   overflow-y: auto;
   background: var(--surface);

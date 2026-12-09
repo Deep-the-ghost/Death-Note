@@ -287,7 +287,7 @@
     openDataModalBtn: document.getElementById("openDataModalBtn"),
     sidebarSignOutBtn: document.getElementById("sidebarSignOutBtn"),
     sidebarSignInBtn: document.getElementById("sidebarSignInBtn"),
-    matrixRainCanvas: document.getElementById("matrixRainCanvas"),
+    ambientBgCanvas: document.getElementById("ambientBgCanvas"),
     introOverlay: document.getElementById("introOverlay"),
     introOwnerStatic: document.getElementById("introOwnerStatic"),
     introOwnerName: document.getElementById("introOwnerName"),
@@ -396,9 +396,12 @@
     { id: "daylight", label: "L's Daylight", mode: "light", colors: ["#f3f6fa", "#0284c7", "#0f172a"] },
     { id: "ivory", label: "Clean Minimal", mode: "light", colors: ["#ffffff", "#18181b", "#4b5563"] },
     { id: "babypink", label: "Baby Pink", mode: "light", colors: ["#fff0f5", "#ec4899", "#fbcfe8"] },
+    { id: "blossom-babypink", label: "Baby Pink · Blossoms", mode: "light", colors: ["#fff0f5", "#f472b6", "#fbcfe8"] },
     { id: "sakura", label: "Cherry Blossom", mode: "light", colors: ["#fcf4f3", "#e11d48", "#fda4af"] },
+    { id: "blossom-sakura", label: "Cherry Blossom · Blossoms", mode: "light", colors: ["#fcf4f3", "#fb7185", "#fecdd3"] },
     { id: "matrix-light", label: "Matrix Rain (White)", mode: "light", colors: ["#f3fbf5", "#16a34a", "#072012"] },
     { id: "lavender", label: "Lavender + Baby Pink", mode: "dark", colors: ["#17112e", "#a855f7", "#f472b6"] },
+    { id: "blossom-lavender", label: "Lavender + Pink · Blossoms", mode: "dark", colors: ["#17112e", "#ec4899", "#e9d5ff"] },
     { id: "matrix-dark", label: "Matrix Rain (Dark)", mode: "dark", colors: ["#030b05", "#00e65b", "#86efac"] },
     { id: "deathnote", label: "Death Note", mode: "dark", colors: ["#09090d", "#b91c1c", "#dcc7a1"] },
     { id: "shinigami", label: "Shinigami Crimson", mode: "dark", colors: ["#12080d", "#e11d48", "#fda4af"] },
@@ -410,29 +413,58 @@
   ];
 
   const MATRIX_CHARS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEF$+-/*<>";
-  const matrixCtrl = (() => {
-    let rafId = null;
-    let activeMode = null;
-    let drops = [];
-    const fontSize = 15;
-    let lastStep = 0;
+  const BLOSSOM_PALETTES = {
+    "blossom-lavender": [
+      ["#f9a8d4", "#fdf2f8"],
+      ["#f472b6", "#fbcfe8"],
+      ["#e9d5ff", "#faf5ff"],
+      ["#f5d0fe", "#fff1f7"],
+    ],
+    "blossom-babypink": [
+      ["#ec4899", "#fbcfe8"],
+      ["#f472b6", "#fce7f3"],
+      ["#db2777", "#f9a8d4"],
+      ["#f472b6", "#ffe4f2"],
+    ],
+    "blossom-sakura": [
+      ["#e11d48", "#fecdd3"],
+      ["#fb7185", "#ffe4e6"],
+      ["#f43f5e", "#fda4af"],
+      ["#fb7185", "#fff1f2"],
+    ],
+  };
 
-    function setupCols() {
-      const cv = els.matrixRainCanvas;
-      if (!cv) return;
+  const ambientBgCtrl = (() => {
+    let rafId = null;
+    let activeEffect = null; // null | "matrix-dark" | "matrix-light" | "blossom-*"
+    let drops = [];
+    let petals = [];
+    const fontSize = 15;
+    let lastTs = 0;
+    let windClock = 0;
+
+    function resizeCanvas() {
+      const cv = els.ambientBgCanvas;
+      if (!cv) return false;
       cv.width = window.innerWidth;
       cv.height = window.innerHeight;
+      return true;
+    }
+
+    function setupMatrix() {
+      if (!resizeCanvas()) return;
+      const cv = els.ambientBgCanvas;
       const cols = Math.max(12, Math.floor(cv.width / fontSize));
       const rows = Math.ceil(cv.height / fontSize);
       drops = Array.from({ length: cols }, () => Math.floor(Math.random() * rows));
     }
 
-    function drawStep() {
-      const cv = els.matrixRainCanvas;
+    function drawMatrixStep() {
+      const cv = els.ambientBgCanvas;
       if (!cv) return;
       const ctx = cv.getContext("2d");
       if (!ctx) return;
-      const isLight = activeMode === "light";
+      const isLight = activeEffect === "matrix-light";
 
       ctx.save();
       ctx.globalCompositeOperation = "destination-out";
@@ -460,21 +492,136 @@
       }
     }
 
+    function spawnPetal(cv, palette, randomSpread = false) {
+      const depth = 0.35 + Math.random() * 0.65; // 0.35 far, 1.0 near
+      const isLightBlossom = activeEffect !== "blossom-lavender";
+      const colors = palette[Math.floor(Math.random() * palette.length)];
+      const fromLeft = !randomSpread && Math.random() < 0.32;
+      return {
+        x: randomSpread ? Math.random() * cv.width : fromLeft ? -24 : Math.random() * cv.width,
+        y: randomSpread ? Math.random() * cv.height : fromLeft ? Math.random() * cv.height * 0.75 : -24,
+        vx: 10 + Math.random() * 18,
+        vy: 14 + Math.random() * 16,
+        size: (isLightBlossom ? 7.5 : 6.5) + depth * 6.8,
+        depth,
+        alpha: (isLightBlossom ? 0.34 : 0.24) + depth * (isLightBlossom ? 0.38 : 0.44),
+        rot: Math.random() * Math.PI * 2,
+        rotVel: (Math.random() - 0.5) * 0.9,
+        tilt: Math.random() * Math.PI * 2,
+        tiltVel: 0.8 + Math.random() * 1.4,
+        swayPhase: Math.random() * Math.PI * 2,
+        cBase: colors[0],
+        cTip: colors[1],
+      };
+    }
+
+    function setupPetals() {
+      if (!resizeCanvas()) return;
+      const cv = els.ambientBgCanvas;
+      const palette = BLOSSOM_PALETTES[activeEffect] || BLOSSOM_PALETTES["blossom-sakura"];
+      const count = Math.max(18, Math.min(30, Math.round(cv.width / 52)));
+      petals = Array.from({ length: count }, () => spawnPetal(cv, palette, true));
+    }
+
+    function drawPetalShape(ctx, p) {
+      const w = p.size;
+      const h = p.size * 1.38;
+      const squash = 0.42 + 0.58 * Math.abs(Math.cos(p.tilt));
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.scale(1, squash);
+      ctx.globalAlpha = p.alpha;
+
+      const grad = ctx.createLinearGradient(0, -h * 0.5, 0, h * 0.5);
+      grad.addColorStop(0, p.cTip);
+      grad.addColorStop(1, p.cBase);
+      ctx.fillStyle = grad;
+
+      // Natural sakura petal silhouette with delicate top notch
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.46);
+      ctx.bezierCurveTo(-w * 0.72, h * 0.22, -w * 0.68, -h * 0.34, -w * 0.16, -h * 0.46);
+      ctx.lineTo(0, -h * 0.32);
+      ctx.lineTo(w * 0.16, -h * 0.46);
+      ctx.bezierCurveTo(w * 0.68, -h * 0.34, w * 0.72, h * 0.22, 0, h * 0.46);
+      ctx.closePath();
+      ctx.fill();
+      if (activeEffect !== "blossom-lavender") {
+        ctx.strokeStyle = activeEffect === "blossom-sakura" ? "rgba(190, 18, 60, 0.20)" : "rgba(219, 39, 119, 0.20)";
+        ctx.lineWidth = 0.75;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function stepAndDrawPetals(dt) {
+      const cv = els.ambientBgCanvas;
+      if (!cv) return;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return;
+
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      windClock += dt;
+
+      // Ambient wind field: slow gusts + spatial eddies + soft air updrafts
+      const baseGust = 22 + Math.sin(windClock * 0.24) * 19 + Math.sin(windClock * 0.61 + 1.2) * 9;
+      const palette = BLOSSOM_PALETTES[activeEffect] || BLOSSOM_PALETTES["blossom-sakura"];
+
+      for (let i = 0; i < petals.length; i++) {
+        const p = petals[i];
+        const swirl =
+          Math.sin(p.y * 0.0045 + windClock * 0.7 + p.swayPhase) * 15 +
+          Math.cos(p.x * 0.0032 - windClock * 0.42) * 10;
+        const targetVx = (baseGust + swirl) * (0.55 + p.depth * 0.55);
+        const updraft = Math.max(-10, (baseGust - 26) * 0.26) + Math.sin(windClock * 1.1 + p.swayPhase) * 7;
+        const targetVy = (15 + p.depth * 14) - updraft * (1.25 - p.depth * 0.4);
+
+        const blend = Math.min(1, dt * 2.4);
+        p.vx += (targetVx - p.vx) * blend;
+        p.vy += (targetVy - p.vy) * blend;
+
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += (p.rotVel + (p.vx - 18) * 0.012) * dt;
+        p.tilt += p.tiltVel * dt;
+
+        if (p.y > cv.height + 28 || p.x > cv.width + 36 || p.x < -36) {
+          petals[i] = spawnPetal(cv, palette, false);
+        }
+        drawPetalShape(ctx, petals[i]);
+      }
+    }
+
     function loop(ts) {
-      if (!activeMode) return;
+      if (!activeEffect) return;
       rafId = window.requestAnimationFrame(loop);
-      if (document.hidden || ts - lastStep < 46) return;
-      lastStep = ts;
-      drawStep();
+      if (document.hidden) {
+        lastTs = ts;
+        return;
+      }
+      if (!lastTs) lastTs = ts;
+      const elapsedMs = ts - lastTs;
+
+      if (activeEffect === "matrix-dark" || activeEffect === "matrix-light") {
+        if (elapsedMs < 46) return;
+        lastTs = ts;
+        drawMatrixStep();
+      } else if (activeEffect.startsWith("blossom-")) {
+        const dt = Math.min(0.05, Math.max(0.001, elapsedMs / 1000));
+        lastTs = ts;
+        stepAndDrawPetals(dt);
+      }
     }
 
     function stop() {
-      activeMode = null;
+      activeEffect = null;
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = null;
       }
-      const cv = els.matrixRainCanvas;
+      const cv = els.ambientBgCanvas;
       if (cv) {
         const ctx = cv.getContext("2d");
         if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
@@ -482,28 +629,38 @@
     }
 
     function syncTheme(themeId) {
-      const nextMode = themeId === "matrix-dark" ? "dark" : themeId === "matrix-light" ? "light" : null;
-      if (!nextMode) {
+      const isMatrix = themeId === "matrix-dark" || themeId === "matrix-light";
+      const isBlossom = typeof themeId === "string" && themeId.startsWith("blossom-");
+      if (!isMatrix && !isBlossom) {
         stop();
         return;
       }
-      const modeChanged = activeMode !== nextMode;
-      activeMode = nextMode;
-      if (!els.matrixRainCanvas) return;
-      if (!drops.length || modeChanged) setupCols();
+      const changed = activeEffect !== themeId;
+      activeEffect = themeId;
+      if (!els.ambientBgCanvas) return;
+
+      if (isMatrix && (!drops.length || changed)) setupMatrix();
+      if (isBlossom && (!petals.length || changed)) setupPetals();
+
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       if (reduced) {
-        for (let k = 0; k < 6; k++) drawStep();
+        if (isMatrix) {
+          for (let k = 0; k < 6; k++) drawMatrixStep();
+        } else {
+          stepAndDrawPetals(0.016);
+        }
         return;
       }
       if (!rafId) {
-        lastStep = 0;
+        lastTs = 0;
         rafId = window.requestAnimationFrame(loop);
       }
     }
 
     window.addEventListener("resize", () => {
-      if (activeMode) setupCols();
+      if (!activeEffect) return;
+      if (activeEffect.startsWith("matrix-")) setupMatrix();
+      else if (activeEffect.startsWith("blossom-")) setupPetals();
     });
 
     return { syncTheme };
@@ -544,7 +701,7 @@
       saveLocalMirror({ markDirty: Boolean(persistRemote) });
     }
     renderThemePopover(found.id);
-    matrixCtrl.syncTheme(found.id);
+    ambientBgCtrl.syncTheme(found.id);
     if (persistRemote) {
       if (IS_DESKTOP && window.lcDesktop?.setTheme) {
         window.lcDesktop.setTheme(found.id).catch(() => {});
