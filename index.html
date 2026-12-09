@@ -12,15 +12,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=21" />
-  <script defer src="vendor/supabase.js?v=21"></script>
-  <script defer src="data.js?v=21"></script>
-  <script defer src="cloud-shared.js?v=21"></script>
-  <script defer src="web-cloud.js?v=21"></script>
-  <script defer src="sections.js?v=21"></script>
-  <script defer src="app.js?v=21"></script>
+  <link rel="stylesheet" href="styles.css?v=22" />
+  <script defer src="vendor/supabase.js?v=22"></script>
+  <script defer src="data.js?v=22"></script>
+  <script defer src="cloud-shared.js?v=22"></script>
+  <script defer src="web-cloud.js?v=22"></script>
+  <script defer src="sections.js?v=22"></script>
+  <script defer src="app.js?v=22"></script>
 </head>
 <body>
+  <canvas id="matrixRainCanvas" class="matrix-rain-canvas" aria-hidden="true"></canvas>
   <!-- Dedicated Cloud Sign In / Sign Up Page (Separate from the Death Note Cover) -->
   <section id="authOverlay" class="auth-page-overlay" aria-label="Account Sign In" hidden>
     <div class="auth-page-card corner-ornate">
@@ -265,13 +266,13 @@
       <!-- Dynamic Section Sidebar Context -->
       <div id="sidebarSectionContext" class="sidebar-context"></div>
 
-      <!-- Persistent Bottom Cloud Account / Sign Out Bar -->
+      <!-- Persistent Bottom Cloud Account / Settings Bar -->
       <div id="sidebarAccountFooter" class="sidebar-account-foot">
-        <div class="sidebar-account-info">
-          <span id="sidebarCloudEmail" class="mono">Offline Vault</span>
+        <div class="sidebar-account-info" id="sidebarAccountInfo">
+          <span id="sidebarCloudEmail" class="mono" hidden></span>
         </div>
         <div class="sidebar-account-actions">
-          <button id="sidebarSyncBtn" type="button" class="step-btn" title="Sync cloud now" hidden>↻ Sync</button>
+          <button id="openDataModalBtn" type="button" class="step-btn" title="Export, import, or reset data">⚙ Data</button>
           <button id="sidebarSignOutBtn" type="button" class="step-btn danger-hover" hidden>Sign Out</button>
           <button id="sidebarSignInBtn" type="button" class="step-btn">Sign In</button>
         </div>
@@ -301,10 +302,6 @@
           <button id="randomBtn" class="btn btn-primary" title="Draw an unmarked name from current view">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 4L9 15M20 4l-6 1-7 7-3 8 8-3 7-7 1-6z"/><path d="M12 12l3 3"/></svg>
             <span>Draw Name</span>
-          </button>
-          <button class="btn btn-ghost topbar-sync-btn" id="syncStatusPill" type="button" title="Vault, backups & cloud status">
-            <span class="sync-dot" id="syncDot"></span>
-            <span id="syncStatusText">Connecting...</span>
           </button>
           <div id="themePickerWrap" class="theme-picker-wrap">
             <button id="themeBtn" class="btn btn-ghost theme-trigger-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Choose notebook theme">
@@ -465,8 +462,6 @@
         </div>
       </div>
       <div class="modal-actions">
-        <button id="syncCloudNowBtn" class="btn btn-primary" type="button" hidden>Sync Cloud</button>
-        <button id="cloudSignInOpenBtn" class="btn btn-primary" type="button" hidden>Sign In / Link Cloud</button>
         <button id="backupNowBtn" class="btn btn-ghost" type="button">Backup Now</button>
         <button id="checkUpdatesBtn" class="btn btn-ghost" type="button">Check Updates</button>
         <button id="openBackupsFolderBtn" class="btn btn-ghost" type="button">Backups Folder</button>

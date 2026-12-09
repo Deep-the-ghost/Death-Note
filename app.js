@@ -142,18 +142,8 @@
     }
   }
 
-  function getIdleSyncLabel() {
-    if (IS_DESKTOP) return cloudAuth.signedIn ? "SQLite + Cloud" : "SQLite Vault";
-    if (cloudAuth.signedIn) return IS_HTTP ? "Local + Cloud" : "Cloud Synced";
-    return IS_HTTP ? "Backend Synced" : "Local Browser Vault";
-  }
-
-  function setSyncIndicator(online, label) {
+  function setSyncIndicator(online) {
     backendConnected = online;
-    if (!els.syncDot || !els.syncStatusText) return;
-    els.syncDot.classList.toggle("online", online);
-    els.syncDot.classList.toggle("offline", !online);
-    els.syncStatusText.textContent = label;
   }
 
   async function apiRequest(url, options = {}) {
@@ -200,7 +190,7 @@
         if (state.theme) applyTheme(state.theme, false, false);
         cloudAuth = { signedIn: Boolean(auth?.signedIn), user: auth?.user || null, skippedOffline: false };
         saveLocalMirror({ markDirty: false });
-        setSyncIndicator(true, getIdleSyncLabel());
+        setSyncIndicator(true);
         renderAll();
         if (activeDrawerId) syncDrawerButtons();
         if (cloudAuth.signedIn && window.lcDesktop.cloudSyncNow) {
@@ -219,7 +209,7 @@
             .catch(() => {});
         }
       } catch {
-        setSyncIndicator(false, "SQLite Error");
+        setSyncIndicator(false);
       }
       return;
     }
@@ -255,7 +245,7 @@
     }
 
     const online = cloudAuth.signedIn || localHttpOk;
-    setSyncIndicator(online, getIdleSyncLabel());
+    setSyncIndicator(online);
     renderAll();
     if (activeDrawerId) syncDrawerButtons();
   }
@@ -294,9 +284,10 @@
     authSubmitBtn: document.getElementById("authSubmitBtn"),
     continueOfflineBtn: document.getElementById("continueOfflineBtn"),
     sidebarCloudEmail: document.getElementById("sidebarCloudEmail"),
-    sidebarSyncBtn: document.getElementById("sidebarSyncBtn"),
+    openDataModalBtn: document.getElementById("openDataModalBtn"),
     sidebarSignOutBtn: document.getElementById("sidebarSignOutBtn"),
     sidebarSignInBtn: document.getElementById("sidebarSignInBtn"),
+    matrixRainCanvas: document.getElementById("matrixRainCanvas"),
     introOverlay: document.getElementById("introOverlay"),
     introOwnerStatic: document.getElementById("introOwnerStatic"),
     introOwnerName: document.getElementById("introOwnerName"),
@@ -348,9 +339,6 @@
     exportBtn: document.getElementById("exportBtn"),
     importInput: document.getElementById("importInput"),
     resetBtn: document.getElementById("resetBtn"),
-    syncStatusPill: document.getElementById("syncStatusPill"),
-    syncDot: document.getElementById("syncDot"),
-    syncStatusText: document.getElementById("syncStatusText"),
     todaySolved: document.getElementById("todaySolved"),
     todayStudyStrip: document.getElementById("todayStudyStrip"),
     weekSolved: document.getElementById("weekSolved"),
@@ -387,8 +375,6 @@
     dbLastBackupVal: document.getElementById("dbLastBackupVal"),
     dbUpdateStatusVal: document.getElementById("dbUpdateStatusVal"),
     dbCloudEmailVal: document.getElementById("dbCloudEmailVal"),
-    syncCloudNowBtn: document.getElementById("syncCloudNowBtn"),
-    cloudSignInOpenBtn: document.getElementById("cloudSignInOpenBtn"),
     cloudSignOutBtn: document.getElementById("cloudSignOutBtn"),
     backupNowBtn: document.getElementById("backupNowBtn"),
     checkUpdatesBtn: document.getElementById("checkUpdatesBtn"),
@@ -411,7 +397,9 @@
     { id: "ivory", label: "Clean Minimal", mode: "light", colors: ["#ffffff", "#18181b", "#4b5563"] },
     { id: "babypink", label: "Baby Pink", mode: "light", colors: ["#fff0f5", "#ec4899", "#fbcfe8"] },
     { id: "sakura", label: "Cherry Blossom", mode: "light", colors: ["#fcf4f3", "#e11d48", "#fda4af"] },
+    { id: "matrix-light", label: "Matrix Rain (White)", mode: "light", colors: ["#f3fbf5", "#16a34a", "#072012"] },
     { id: "lavender", label: "Lavender + Baby Pink", mode: "dark", colors: ["#17112e", "#a855f7", "#f472b6"] },
+    { id: "matrix-dark", label: "Matrix Rain (Dark)", mode: "dark", colors: ["#030b05", "#00e65b", "#86efac"] },
     { id: "deathnote", label: "Death Note", mode: "dark", colors: ["#09090d", "#b91c1c", "#dcc7a1"] },
     { id: "shinigami", label: "Shinigami Crimson", mode: "dark", colors: ["#12080d", "#e11d48", "#fda4af"] },
     { id: "forest", label: "Emerald Terminal", mode: "dark", colors: ["#0d1713", "#10b981", "#5eead4"] },
@@ -420,6 +408,106 @@
     { id: "kiragold", label: "Kira Gold", mode: "dark", colors: ["#110f0b", "#ca9a2e", "#f0d27a"] },
     { id: "abyss", label: "Abyssal Violet", mode: "dark", colors: ["#110d1b", "#9333ea", "#d8b4fe"] },
   ];
+
+  const MATRIX_CHARS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEF$+-/*<>";
+  const matrixCtrl = (() => {
+    let rafId = null;
+    let activeMode = null;
+    let drops = [];
+    const fontSize = 15;
+    let lastStep = 0;
+
+    function setupCols() {
+      const cv = els.matrixRainCanvas;
+      if (!cv) return;
+      cv.width = window.innerWidth;
+      cv.height = window.innerHeight;
+      const cols = Math.max(12, Math.floor(cv.width / fontSize));
+      const rows = Math.ceil(cv.height / fontSize);
+      drops = Array.from({ length: cols }, () => Math.floor(Math.random() * rows));
+    }
+
+    function drawStep() {
+      const cv = els.matrixRainCanvas;
+      if (!cv) return;
+      const ctx = cv.getContext("2d");
+      if (!ctx) return;
+      const isLight = activeMode === "light";
+
+      ctx.save();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = isLight ? "rgba(0, 0, 0, 0.10)" : "rgba(0, 0, 0, 0.08)";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.restore();
+
+      ctx.font = `600 ${fontSize}px ui-monospace, "JetBrains Mono", monospace`;
+      const rows = cv.height / fontSize;
+      for (let i = 0; i < drops.length; i++) {
+        const ch = MATRIX_CHARS[Math.floor(Math.random() * MATRIX_CHARS.length)];
+        const x = i * fontSize;
+        const y = drops[i] * fontSize;
+        if (isLight) {
+          ctx.fillStyle = Math.random() > 0.85 ? "#15803d" : "rgba(22, 163, 74, 0.72)";
+        } else {
+          ctx.fillStyle = Math.random() > 0.88 ? "#bbf7d0" : "#22c55e";
+        }
+        ctx.fillText(ch, x, y);
+        if (drops[i] > rows && Math.random() > 0.97) {
+          drops[i] = 0;
+        } else {
+          drops[i]++;
+        }
+      }
+    }
+
+    function loop(ts) {
+      if (!activeMode) return;
+      rafId = window.requestAnimationFrame(loop);
+      if (document.hidden || ts - lastStep < 46) return;
+      lastStep = ts;
+      drawStep();
+    }
+
+    function stop() {
+      activeMode = null;
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      const cv = els.matrixRainCanvas;
+      if (cv) {
+        const ctx = cv.getContext("2d");
+        if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+      }
+    }
+
+    function syncTheme(themeId) {
+      const nextMode = themeId === "matrix-dark" ? "dark" : themeId === "matrix-light" ? "light" : null;
+      if (!nextMode) {
+        stop();
+        return;
+      }
+      const modeChanged = activeMode !== nextMode;
+      activeMode = nextMode;
+      if (!els.matrixRainCanvas) return;
+      if (!drops.length || modeChanged) setupCols();
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+      if (reduced) {
+        for (let k = 0; k < 6; k++) drawStep();
+        return;
+      }
+      if (!rafId) {
+        lastStep = 0;
+        rafId = window.requestAnimationFrame(loop);
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      if (activeMode) setupCols();
+    });
+
+    return { syncTheme };
+  })();
 
   function renderThemePopover(activeId) {
     if (!els.themePopover) return;
@@ -456,6 +544,7 @@
       saveLocalMirror({ markDirty: Boolean(persistRemote) });
     }
     renderThemePopover(found.id);
+    matrixCtrl.syncTheme(found.id);
     if (persistRemote) {
       if (IS_DESKTOP && window.lcDesktop?.setTheme) {
         window.lcDesktop.setTheme(found.id).catch(() => {});
@@ -594,7 +683,7 @@
       if (state.theme) applyTheme(state.theme, false, false);
       saveLocalMirror({ markDirty: false });
     }
-    setSyncIndicator(true, getIdleSyncLabel());
+    setSyncIndicator(true);
     renderAll();
     hideAuthSplash();
 
@@ -632,7 +721,7 @@
           if (updated) {
             state = normalizeState(updated, clean);
             saveLocalMirror({ markDirty: false });
-            setSyncIndicator(true, getIdleSyncLabel());
+            setSyncIndicator(true);
             renderAll();
           }
         } catch {}
@@ -646,11 +735,10 @@
   function renderOwnerName() {
     els.ownerNameDisplay.textContent = state.username ? state.username : "Set Name";
     if (els.sidebarCloudEmail) {
-      els.sidebarCloudEmail.textContent = cloudAuth.signedIn
-        ? cloudAuth.user?.email || "Cloud Synced"
-        : "Offline Vault";
+      const em = cloudAuth.signedIn ? cloudAuth.user?.email || "" : "";
+      els.sidebarCloudEmail.hidden = !em;
+      els.sidebarCloudEmail.textContent = em;
     }
-    if (els.sidebarSyncBtn) els.sidebarSyncBtn.hidden = !cloudAuth.signedIn || (!IS_DESKTOP && !WEB_CLOUD);
     if (els.sidebarSignOutBtn) els.sidebarSignOutBtn.hidden = !cloudAuth.signedIn;
     if (els.sidebarSignInBtn) els.sidebarSignInBtn.hidden = cloudAuth.signedIn;
   }
@@ -663,7 +751,7 @@
     }
     cloudAuth = { signedIn: false, user: null, skippedOffline: false };
     sectionsController?.resetCloudViewState?.();
-    setSyncIndicator(IS_DESKTOP || IS_HTTP, getIdleSyncLabel());
+    setSyncIndicator(IS_DESKTOP || IS_HTTP);
     renderOwnerName();
     closeDbModal();
     showAuthSplash("signin");
@@ -1135,7 +1223,7 @@
           if (updated) {
             state = normalizeState(updated, state.username);
             saveLocalMirror({ markDirty: false });
-            setSyncIndicator(true, getIdleSyncLabel());
+            setSyncIndicator(true);
           }
         } catch {}
       }
@@ -1165,7 +1253,7 @@
           if (updated) {
             lastUpdated = updated;
             saveLocalMirror({ markDirty: false });
-            setSyncIndicator(true, getIdleSyncLabel());
+            setSyncIndicator(true);
           }
         } while (httpSaveQueued);
       } catch {} finally {
@@ -1306,7 +1394,7 @@
         Object.assign(state, normalizeState(updated, state.username));
         state.srsData = pendingSrsSnapshot;
         saveLocalMirror({ markDirty: false });
-        setSyncIndicator(true, getIdleSyncLabel());
+        setSyncIndicator(true);
         renderAll();
         if (activeDrawerId === id) syncDrawerButtons();
       }
@@ -1325,7 +1413,7 @@
         saveLocalMirror();
         renderAll();
         if (activeDrawerId === id) syncDrawerButtons();
-        setSyncIndicator(false, "Sync Error (Reverted)");
+        setSyncIndicator(false);
         showToast("Could not save to database — change reverted");
       }
     }
@@ -1352,7 +1440,7 @@
       if (updated) {
         state = normalizeState(updated, state.username);
         saveLocalMirror({ markDirty: false });
-        setSyncIndicator(true, getIdleSyncLabel());
+        setSyncIndicator(true);
         renderAll();
         if (activeDrawerId === id) syncDrawerButtons();
       }
@@ -1712,7 +1800,7 @@
       if (updated) {
         state = normalizeState(updated, state.username);
         saveLocalMirror({ markDirty: false });
-        setSyncIndicator(true, getIdleSyncLabel());
+        setSyncIndicator(true);
         if (activeDrawerId === id) {
           els.noteSavedStatus.textContent = IS_DESKTOP ? "Saved to lc450.db" : "Saved to progress.json";
         }
@@ -1784,14 +1872,12 @@
       if (els.dbCloudEmailVal) {
         els.dbCloudEmailVal.textContent = cloudAuth.signedIn
           ? `${cloudAuth.user?.email || "Signed in"} (Synced)`
-          : "Offline Vault (Sign in for Cloud Sync)";
+          : "Not signed in";
       }
       if (els.backupNowBtn) els.backupNowBtn.hidden = true;
       if (els.checkUpdatesBtn) els.checkUpdatesBtn.hidden = true;
       if (els.openBackupsFolderBtn) els.openBackupsFolderBtn.hidden = true;
-      if (els.syncCloudNowBtn) els.syncCloudNowBtn.hidden = !cloudAuth.signedIn || !WEB_CLOUD;
       if (els.cloudSignOutBtn) els.cloudSignOutBtn.hidden = !cloudAuth.signedIn;
-      if (els.cloudSignInOpenBtn) els.cloudSignInOpenBtn.hidden = cloudAuth.signedIn;
       els.dbModalBackdrop.classList.add("open");
       els.dbModalBackdrop.setAttribute("aria-hidden", "false");
       return;
@@ -1815,11 +1901,9 @@
       if (els.dbCloudEmailVal) {
         els.dbCloudEmailVal.textContent = cloudAuth.signedIn
           ? `${cloudAuth.user?.email || "Signed in"} (Synced)`
-          : "Offline (local vault only)";
+          : "Not signed in";
       }
-      if (els.syncCloudNowBtn) els.syncCloudNowBtn.hidden = !cloudAuth.signedIn;
       if (els.cloudSignOutBtn) els.cloudSignOutBtn.hidden = !cloudAuth.signedIn;
-      if (els.cloudSignInOpenBtn) els.cloudSignInOpenBtn.hidden = cloudAuth.signedIn;
       els.dbModalBackdrop.classList.add("open");
       els.dbModalBackdrop.setAttribute("aria-hidden", "false");
     } catch {
@@ -2085,14 +2169,14 @@
         if (IS_DESKTOP) {
           const saved = await window.lcDesktop.replaceState(nextState, "import");
           Object.assign(state, normalizeState(saved, state.username));
-          setSyncIndicator(true, "SQLite Synced");
+          setSyncIndicator(true);
         } else if (IS_HTTP) {
           const saved = await apiRequest("/api/state", {
             method: "PUT",
             body: JSON.stringify(nextState),
           });
           Object.assign(state, normalizeState(saved, state.username));
-          setSyncIndicator(true, "Backend Synced");
+          setSyncIndicator(true);
         } else {
           Object.assign(state, nextState);
         }
@@ -2115,14 +2199,14 @@
       if (IS_DESKTOP) {
         const saved = await window.lcDesktop.resetState();
         Object.assign(state, normalizeState(saved, state.username));
-        setSyncIndicator(true, "SQLite Synced");
+        setSyncIndicator(true);
       } else if (IS_HTTP) {
         const saved = await apiRequest("/api/state", {
           method: "PUT",
           body: JSON.stringify({ reset: true }),
         });
         Object.assign(state, normalizeState(saved, state.username));
-        setSyncIndicator(true, "Backend Synced");
+        setSyncIndicator(true);
       } else {
         Object.assign(state, buildInitialState());
       }
@@ -2135,7 +2219,9 @@
   });
 
   // DB Modal listeners
-  els.syncStatusPill.addEventListener("click", openDbModal);
+  if (els.openDataModalBtn) {
+    els.openDataModalBtn.addEventListener("click", openDbModal);
+  }
   els.closeDbModalBtn.addEventListener("click", closeDbModal);
   els.dbModalBackdrop.addEventListener("click", (e) => {
     if (e.target === els.dbModalBackdrop) closeDbModal();
@@ -2155,53 +2241,11 @@
     if (IS_DESKTOP) window.lcDesktop.openBackupsFolder();
   });
 
-  async function triggerManualCloudSync(btn, idleText) {
-    const syncFn =
-      IS_DESKTOP && window.lcDesktop?.cloudSyncNow
-        ? () => window.lcDesktop.cloudSyncNow()
-        : WEB_CLOUD
-          ? () => WEB_CLOUD.syncNow()
-          : null;
-    if (!syncFn || !btn) return;
-    btn.disabled = true;
-    btn.textContent = "Syncing...";
-    try {
-      const res = await syncFn();
-      if (res?.pulledFromCloud && res.state) {
-        state = normalizeState(res.state, state.username);
-        if (state.theme) applyTheme(state.theme, false, false);
-        saveLocalMirror({ markDirty: false });
-        renderAll();
-        if (activeDrawerId) syncDrawerButtons();
-        showToast("Synced latest progress from cloud!");
-      } else {
-        showToast(res?.ok ? "Synced vault & Honor profile to cloud!" : res?.message || "Cloud sync failed");
-      }
-    } finally {
-      btn.disabled = false;
-      btn.textContent = idleText;
-    }
-  }
-
-  if (els.syncCloudNowBtn) {
-    els.syncCloudNowBtn.addEventListener("click", () => triggerManualCloudSync(els.syncCloudNowBtn, "Sync Cloud"));
-  }
-
-  if (els.cloudSignInOpenBtn) {
-    els.cloudSignInOpenBtn.addEventListener("click", () => {
-      closeDbModal();
-      showAuthSplash();
-    });
-  }
-
   if (els.sidebarSignInBtn) {
     els.sidebarSignInBtn.addEventListener("click", () => showAuthSplash("signin"));
   }
   if (els.sidebarSignOutBtn) {
     els.sidebarSignOutBtn.addEventListener("click", performSignOut);
-  }
-  if (els.sidebarSyncBtn) {
-    els.sidebarSyncBtn.addEventListener("click", () => triggerManualCloudSync(els.sidebarSyncBtn, "↻ Sync"));
   }
 
   if (els.cloudSignOutBtn) {
