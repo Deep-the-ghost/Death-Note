@@ -505,20 +505,20 @@
           ctx.fillStyle = Math.random() > 0.85 ? "#15803d" : "rgba(22, 163, 74, 0.72)";
         } else {
           const glow = Math.random();
-          if (glow > 0.90) {
-            ctx.shadowColor = "rgba(255, 24, 52, 0.95)";
-            ctx.shadowBlur = 10;
-            ctx.fillStyle = "#ffe4e6";
-          } else if (glow > 0.64) {
-            ctx.shadowColor = "rgba(220, 38, 38, 0.72)";
-            ctx.shadowBlur = 5;
-            ctx.fillStyle = "#ff1e38";
-          } else if (glow > 0.24) {
+          if (glow > 0.92) {
+            ctx.shadowColor = "rgba(255, 24, 52, 0.78)";
+            ctx.shadowBlur = 8;
+            ctx.fillStyle = "#fda4af";
+          } else if (glow > 0.72) {
+            ctx.shadowColor = "rgba(220, 38, 38, 0.55)";
+            ctx.shadowBlur = 4;
+            ctx.fillStyle = "#ef4444";
+          } else if (glow > 0.28) {
             ctx.shadowBlur = 0;
-            ctx.fillStyle = "#dc2626";
+            ctx.fillStyle = "#b91c1c";
           } else {
             ctx.shadowBlur = 0;
-            ctx.fillStyle = "#7f1d1d";
+            ctx.fillStyle = "#69121a";
           }
         }
         ctx.fillText(ch, x, y);
@@ -644,7 +644,8 @@
       const elapsedMs = ts - lastTs;
 
       if (activeEffect === "matrix-dark" || activeEffect === "matrix-light") {
-        if (elapsedMs < 46) return;
+        const minStepMs = activeEffect === "matrix-dark" ? 96 : 46;
+        if (elapsedMs < minStepMs) return;
         lastTs = ts;
         drawMatrixStep();
       } else if (activeEffect.startsWith("blossom-")) {

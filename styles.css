@@ -355,7 +355,7 @@
 [data-theme="matrix-dark"] .cockpit-card,
 [data-theme="matrix-dark"] .topic-section,
 [data-theme="matrix-dark"] .wa-shell {
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(7px);
 }
 
 [data-theme="matrix-dark"] .theme-popover,
@@ -871,7 +871,8 @@ html, body {
 }
 
 [data-theme="matrix-dark"] .ambient-bg-canvas {
-  opacity: 0.84;
+  opacity: 0.64;
+  filter: blur(1.5px);
 }
 
 [data-theme="matrix-light"] .ambient-bg-canvas {
