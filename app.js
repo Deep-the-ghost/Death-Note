@@ -402,7 +402,7 @@
     { id: "matrix-light", label: "Matrix Rain (White)", mode: "light", colors: ["#f3fbf5", "#16a34a", "#072012"] },
     { id: "lavender", label: "Lavender + Baby Pink", mode: "dark", colors: ["#17112e", "#a855f7", "#f472b6"] },
     { id: "blossom-lavender", label: "Lavender + Pink · Blossoms", mode: "dark", colors: ["#17112e", "#ec4899", "#e9d5ff"] },
-    { id: "matrix-dark", label: "Matrix Rain (Dark)", mode: "dark", colors: ["#030b05", "#00e65b", "#86efac"] },
+    { id: "matrix-dark", label: "Matrix Rain (Blood Red)", mode: "dark", colors: ["#080102", "#dc2626", "#ff4d5e"] },
     { id: "deathnote", label: "Death Note", mode: "dark", colors: ["#09090d", "#b91c1c", "#dcc7a1"] },
     { id: "shinigami", label: "Shinigami Crimson", mode: "dark", colors: ["#12080d", "#e11d48", "#fda4af"] },
     { id: "forest", label: "Emerald Terminal", mode: "dark", colors: ["#0d1713", "#10b981", "#5eead4"] },
@@ -413,6 +413,9 @@
   ];
 
   const MATRIX_CHARS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ0123456789ABCDEF$+-/*<>";
+  const MATRIX_BLOOD_KATAKANA = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン";
+  const MATRIX_BLOOD_KANJI = "死血神闇夜影魂赤滅刃裁罪罰鬼零無呪獄黒紅殺";
+  const MATRIX_BLOOD_CHARS = MATRIX_BLOOD_KATAKANA + MATRIX_BLOOD_KATAKANA + MATRIX_BLOOD_KANJI;
   const BLOSSOM_PALETTES = {
     "blossom-lavender": [
       ["#f9a8d4", "#fdf2f8"],
@@ -438,10 +441,19 @@
     let rafId = null;
     let activeEffect = null; // null | "matrix-dark" | "matrix-light" | "blossom-*"
     let drops = [];
+    let dropTicks = [];
     let petals = [];
-    const fontSize = 15;
     let lastTs = 0;
     let windClock = 0;
+
+    function getMatrixMetrics() {
+      const isBlood = activeEffect === "matrix-dark";
+      return {
+        isBlood,
+        fontSize: isBlood ? 16 : 15,
+        colStep: isBlood ? 18 : 15,
+      };
+    }
 
     function resizeCanvas() {
       const cv = els.ambientBgCanvas;
@@ -454,9 +466,11 @@
     function setupMatrix() {
       if (!resizeCanvas()) return;
       const cv = els.ambientBgCanvas;
-      const cols = Math.max(12, Math.floor(cv.width / fontSize));
+      const { fontSize, colStep } = getMatrixMetrics();
+      const cols = Math.max(12, Math.floor(cv.width / colStep));
       const rows = Math.ceil(cv.height / fontSize);
       drops = Array.from({ length: cols }, () => Math.floor(Math.random() * rows));
+      dropTicks = Array.from({ length: cols }, () => (Math.random() < 0.35 ? 2 : 1));
     }
 
     function drawMatrixStep() {
@@ -465,31 +479,56 @@
       const ctx = cv.getContext("2d");
       if (!ctx) return;
       const isLight = activeEffect === "matrix-light";
+      const { isBlood, fontSize, colStep } = getMatrixMetrics();
+      const chars = isBlood ? MATRIX_BLOOD_CHARS : MATRIX_CHARS;
 
       ctx.save();
       ctx.globalCompositeOperation = "destination-out";
-      ctx.fillStyle = isLight ? "rgba(0, 0, 0, 0.10)" : "rgba(0, 0, 0, 0.08)";
+      ctx.fillStyle = isLight ? "rgba(0, 0, 0, 0.10)" : "rgba(0, 0, 0, 0.068)";
       ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.restore();
 
-      ctx.font = `600 ${fontSize}px ui-monospace, "JetBrains Mono", monospace`;
+      ctx.save();
+      ctx.font = isBlood
+        ? `700 ${fontSize}px "Yu Gothic UI", "Meiryo", "MS Gothic", "Hiragino Kaku Gothic ProN", "Noto Sans JP", monospace`
+        : `600 ${fontSize}px ui-monospace, "JetBrains Mono", monospace`;
       const rows = cv.height / fontSize;
       for (let i = 0; i < drops.length; i++) {
-        const ch = MATRIX_CHARS[Math.floor(Math.random() * MATRIX_CHARS.length)];
-        const x = i * fontSize;
+        const speedMod = dropTicks[i] || 1;
+        if (isBlood && speedMod === 2 && Math.random() < 0.38) continue;
+
+        const ch = chars[Math.floor(Math.random() * chars.length)];
+        const x = i * colStep;
         const y = drops[i] * fontSize;
         if (isLight) {
+          ctx.shadowBlur = 0;
           ctx.fillStyle = Math.random() > 0.85 ? "#15803d" : "rgba(22, 163, 74, 0.72)";
         } else {
-          ctx.fillStyle = Math.random() > 0.88 ? "#bbf7d0" : "#22c55e";
+          const glow = Math.random();
+          if (glow > 0.90) {
+            ctx.shadowColor = "rgba(255, 24, 52, 0.95)";
+            ctx.shadowBlur = 10;
+            ctx.fillStyle = "#ffe4e6";
+          } else if (glow > 0.64) {
+            ctx.shadowColor = "rgba(220, 38, 38, 0.72)";
+            ctx.shadowBlur = 5;
+            ctx.fillStyle = "#ff1e38";
+          } else if (glow > 0.24) {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#dc2626";
+          } else {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = "#7f1d1d";
+          }
         }
         ctx.fillText(ch, x, y);
-        if (drops[i] > rows && Math.random() > 0.97) {
+        if (drops[i] > rows && Math.random() > 0.965) {
           drops[i] = 0;
         } else {
           drops[i]++;
         }
       }
+      ctx.restore();
     }
 
     function spawnPetal(cv, palette, randomSpread = false) {
@@ -639,16 +678,15 @@
       activeEffect = themeId;
       if (!els.ambientBgCanvas) return;
 
-      if (isMatrix && (!drops.length || changed)) setupMatrix();
+      if (isMatrix && (!drops.length || changed)) {
+        setupMatrix();
+        for (let k = 0; k < 14; k++) drawMatrixStep();
+      }
       if (isBlossom && (!petals.length || changed)) setupPetals();
 
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
       if (reduced) {
-        if (isMatrix) {
-          for (let k = 0; k < 6; k++) drawMatrixStep();
-        } else {
-          stepAndDrawPetals(0.016);
-        }
+        if (!isMatrix) stepAndDrawPetals(0.016);
         return;
       }
       if (!rafId) {
