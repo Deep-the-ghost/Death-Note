@@ -1,4 +1,110 @@
 (() => {
+  const GOALS_2027_META = {
+    title: "Goals List (Till April 2027)",
+    notionUrl: "https://app.notion.com/p/433b4add4b298148b89cc42d2de9a530",
+    objective:
+      "Build real engineering depth in Python, backend, and AI without vibe-coding, merge genuine open-source PRs, land a remote AI/backend startup internship, and push 4th-sem SGPA to 8.7–9.0+.",
+    rules: [
+      {
+        title: "One Stack Only",
+        text: "Pure Python -> WSL2/Linux + Git -> FastAPI + PostgreSQL + Docker -> AI Engineering (RAG, Evals, Local Inference).",
+      },
+      {
+        title: "Zero Vibe-Coding Rule",
+        text: "Write and debug every line yourself from official docs and tracebacks until fundamentals are solid.",
+      },
+      {
+        title: "CGPA Rule",
+        text: "Show up 3–4 days/week for internals & labs, sync topics to PYQs, and lock in before midsems & endsems.",
+      },
+    ],
+  };
+
+  const GOALS_2027_CATEGORIES = ["Learn", "Build", "OSS / PR", "Internship / Career", "CGPA / College"];
+
+  const GOALS_2027_SEED = [
+    { id: "g27-1", order: 1, category: "CGPA / College", defaultStatus: "Not Started", title: "Grab 4th Sem Syllabus & Last 3–4 Years PYQs", doneCriteria: "Collected all 4th sem subject syllabi + past 3-4 years PYQ papers from seniors/university portal." },
+    { id: "g27-2", order: 2, category: "Learn", defaultStatus: "Not Started", title: "Set Up WSL2 (Ubuntu) + Terminal + Python Tooling on LOQ", doneCriteria: "Ubuntu WSL2 + VS Code Remote + Python 3.12+ + Git SSH working cleanly." },
+    { id: "g27-3", order: 3, category: "Learn", defaultStatus: "Not Started", title: "Master Git & GitHub Workflow in Terminal (Zero GUI)", doneCriteria: "Can branch, resolve conflicts, rebase, and open clean GitHub PRs via CLI." },
+    { id: "g27-4", order: 4, category: "Learn", defaultStatus: "Not Started", title: "Pure Python Deep Dive (No AI Code-Gen)", doneCriteria: "Built CLI scripts from docs using types, OOP, decorators, pathlib, logging & exceptions without AI code-gen." },
+    { id: "g27-5", order: 5, category: "CGPA / College", defaultStatus: "Not Started", title: "Map 80/20 Repeating PYQ Topics for Heavy 4th Sem Subjects", doneCriteria: "Created crisp 80/20 PYQ topic maps for the 2 heaviest 4th sem subjects." },
+    { id: "g27-6", order: 6, category: "Learn", defaultStatus: "Not Started", title: "Learn Unit Testing with pytest & Debugging Tracebacks", doneCriteria: "Written 10+ pytest unit tests with fixtures/mocking and debugged tracebacks independently." },
+    { id: "g27-7", order: 7, category: "Learn", defaultStatus: "Not Started", title: "Learn Relational SQL, PostgreSQL & Schema Design", doneCriteria: "Comfortable writing JOINs, indexes, constraints, and Alembic migrations from scratch." },
+    { id: "g27-8", order: 8, category: "Learn", defaultStatus: "Not Started", title: "Learn FastAPI, Pydantic Validation & Async Python", doneCriteria: "Understand FastAPI request lifecycle, Pydantic validation, async/await, and JWT auth." },
+    { id: "g27-9", order: 9, category: "Learn", defaultStatus: "Not Started", title: "Learn Docker & Docker Compose Fundamentals", doneCriteria: "Can write clean Dockerfiles and run FastAPI + PostgreSQL together via docker compose." },
+    { id: "g27-10", order: 10, category: "Build", defaultStatus: "Not Started", title: "Build Project #1: Production Backend API (Zero Vibe-Coding)", doneCriteria: "FastAPI + Postgres + JWT + Alembic + Docker Compose + 10+ passing pytest tests pushed to GitHub." },
+    { id: "g27-11", order: 11, category: "Learn", defaultStatus: "Not Started", title: "Learn Production AI Engineering Patterns (Beyond Notebooks)", doneCriteria: "Understand structured outputs, chunking, vector search, streaming APIs, and retrieval eval metrics." },
+    { id: "g27-12", order: 12, category: "Learn", defaultStatus: "Not Started", title: "Learn Local/CUDA Inference Profiling on RTX 3050 6GB", doneCriteria: "Benchmarked VRAM usage, quantization tradeoffs, and tokens/sec in pure Python on RTX 3050." },
+    { id: "g27-13", order: 13, category: "Build", defaultStatus: "Not Started", title: "Build Project #2: Codebase RAG + Automated Eval Harness", doneCriteria: "Containerized RAG + eval harness logging hit-rate, p95 latency & token cost with benchmarks in README." },
+    { id: "g27-14", order: 14, category: "Learn", defaultStatus: "Not Started", title: "Learn How to Read Multi-File Open-Source Codebases", doneCriteria: "Cloned 2 active Python/AI repos, mapped architecture, and ran full local pytest suites in WSL2." },
+    { id: "g27-15", order: 15, category: "OSS / PR", defaultStatus: "Not Started", title: "Submit First 1–2 Genuine Upstream Open-Source PRs", doneCriteria: "Submitted 1-2 genuine upstream PRs (bug fix, edge-case test, or typing fix) with clean tests." },
+    { id: "g27-16", order: 16, category: "Build", defaultStatus: "Not Started", title: "Overhaul GitHub Profile + Write 1 Technical LinkedIn Post", doneCriteria: "Pinned both real repos with benchmarks/architecture READMEs; published 1 concise technical teardown on LinkedIn." },
+    { id: "g27-17", order: 17, category: "CGPA / College", defaultStatus: "Not Started", title: "Lock 3–4 Days/Week Attendance + Internal Marks System", doneCriteria: "Consistent 3-4 days/wk attendance, all labs/assignments on time, and weekly 3-4 hr PYQ syncs." },
+    { id: "g27-18", order: 18, category: "Learn", defaultStatus: "In Progress", title: "Daily LeetCode Consistency (DSA Maintenance & Growth)", doneCriteria: "Consistent daily DSA practice across break and Sem 4 covering Trees, Graphs, DP & core patterns." },
+    { id: "g27-19", order: 19, category: "OSS / PR", defaultStatus: "Not Started", title: "Lock 1 Primary Python/AI Open-Source Org (3+ Merged PRs)", doneCriteria: "Committed to 1 active Python/AI OSS org, joined community channels, and merged 3+ real PRs." },
+    { id: "g27-20", order: 20, category: "OSS / PR", defaultStatus: "Not Started", title: "Study GSoC, LFX & C4GT Org Lists (For 5th Sem / 2028)", doneCriteria: "Reviewed GSoC 2027 org list (Feb 18) + LFX/C4GT tracks and bookmarked 3-5 Python/AI target orgs for 5th sem/2028." },
+    { id: "g27-21", order: 21, category: "Internship / Career", defaultStatus: "Not Started", title: "Build 1-Page ATS Resume + Record 45s Project Demo Looms", doneCriteria: "1-page ATS resume finalized + two 45-sec Loom technical demos ready for founder cold outreach." },
+    { id: "g27-22", order: 22, category: "Internship / Career", defaultStatus: "Not Started", title: "Curate List of 40–50 Remote Early-Stage AI/Backend Startups", doneCriteria: "Curated list of 40-50 seed/early AI startups with verified engineering leads/founders & contact links." },
+    { id: "g27-23", order: 23, category: "CGPA / College", defaultStatus: "Not Started", title: "Midsem 2-Week Academic Lockdown Sprint", doneCriteria: "Completed 2-week pre-midsem lockdown sprint and scored strongly across all midsem papers." },
+    { id: "g27-24", order: 24, category: "OSS / PR", defaultStatus: "Not Started", title: "Reach 5–8 Merged Upstream PRs + Issue Triage in Primary Org", doneCriteria: "Reached 5-8 cumulative merged PRs in primary Python/AI org plus active issue triage/community help." },
+    { id: "g27-25", order: 25, category: "Internship / Career", defaultStatus: "Not Started", title: "Execute Cold Outreach Campaign (40+ Founder DMs/Emails)", doneCriteria: "Sent 40+ tailored 4-line founder DMs/emails with Loom demos & proof-of-work links; tracked follow-ups." },
+    { id: "g27-26", order: 26, category: "Build", defaultStatus: "Not Started", title: "Ship Weekend Mini-Fix/Integration for Top 3 Target Startups", doneCriteria: "Shipped a weekend mini-integration or public SDK bug fix for top 1-3 dream startups before outreach." },
+    { id: "g27-27", order: 27, category: "Internship / Career", defaultStatus: "Not Started", title: "Clear Startup Take-Homes & Interviews -> Sign Summer 2027 Offer", doneCriteria: "Completed startup take-home assignments/interviews and signed a May–Aug 2027 remote internship offer." },
+    { id: "g27-28", order: 28, category: "CGPA / College", defaultStatus: "Not Started", title: "Sem 4 Practicals/Vivas + Endsem Lockdown (8.7–9.0+ SGPA Target)", doneCriteria: "Completed all Sem 4 vivas/submissions and executed full PYQ revision for 8.7–9.0+ SGPA endsems." },
+  ];
+
+  function safeHttpUrl(url) {
+    const raw = String(url || "").trim();
+    if (!raw) return "";
+    try {
+      const u = new URL(raw);
+      return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function buildGoals2027List(state) {
+    const store = state?.goals2027 || {};
+    const statuses = store.statuses || {};
+    const links = store.links || {};
+    const notes = store.notes || {};
+    const custom = Array.isArray(store.custom) ? store.custom : [];
+
+    const seeded = GOALS_2027_SEED.map((g) => ({
+      ...g,
+      isCustom: false,
+      status: statuses[g.id] || g.defaultStatus || "Not Started",
+      link: links[g.id] || "",
+      note: notes[g.id] || "",
+    }));
+
+    const extra = custom
+      .filter((g) => g && typeof g === "object" && g.id && g.title)
+      .map((g, idx) => ({
+        id: String(g.id),
+        order: Number(g.order) || GOALS_2027_SEED.length + idx + 1,
+        category: GOALS_2027_CATEGORIES.includes(g.category) ? g.category : "Build",
+        defaultStatus: "Not Started",
+        title: String(g.title),
+        doneCriteria: String(g.doneCriteria || ""),
+        isCustom: true,
+        status: statuses[g.id] || g.status || "Not Started",
+        link: links[g.id] || g.link || "",
+        note: notes[g.id] || g.note || "",
+      }));
+
+    return [...seeded, ...extra].sort((a, b) => a.order - b.order);
+  }
+
+  function getGoals2027Stats(state) {
+    const items = buildGoals2027List(state);
+    const done = items.filter((x) => x.status === "Done").length;
+    const inProgress = items.filter((x) => x.status === "In Progress").length;
+    const notStarted = items.length - done - inProgress;
+    return { total: items.length, done, inProgress, notStarted };
+  }
+
   function esc(str) {
     return String(str || "")
       .replace(/&/g, "&amp;")
@@ -119,6 +225,10 @@
     let dailyStatusFilter = "all";
     let ltHorizonFilter = "all";
     let ltStatusFilter = "active";
+    let g27CatFilter = "all";
+    let g27StatusFilter = "all";
+    let g27GroupMode = "ordered";
+    let g27EditingId = null;
     let activeProjectId = null;
     let activeScratchId = null;
     let lcSkipOffset = 0;
@@ -1337,7 +1447,7 @@
         });
       });
 
-      mainEl.querySelectorAll("[data-lt-del]").forEach((btn) => {
+        mainEl.querySelectorAll("[data-lt-del]").forEach((btn) => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.ltDel;
           const cur = getState();
@@ -1346,6 +1456,349 @@
           renderBadges();
           renderLongTerm(sidebarEl, mainEl);
           await sync("deleteLongTermGoal", id);
+          renderBadges();
+        });
+      });
+    }
+
+    // 3B. GOALS LIST (TILL APRIL 2027 Roadmap)
+    function ensureGoals2027Store(cur) {
+      if (!cur.goals2027 || typeof cur.goals2027 !== "object") {
+        cur.goals2027 = { statuses: {}, links: {}, notes: {}, custom: [] };
+      }
+      if (!cur.goals2027.statuses || typeof cur.goals2027.statuses !== "object") cur.goals2027.statuses = {};
+      if (!cur.goals2027.links || typeof cur.goals2027.links !== "object") cur.goals2027.links = {};
+      if (!cur.goals2027.notes || typeof cur.goals2027.notes !== "object") cur.goals2027.notes = {};
+      if (!Array.isArray(cur.goals2027.custom)) cur.goals2027.custom = [];
+      return cur.goals2027;
+    }
+
+    function catCssClass(category) {
+      if (category === "Learn") return "cat-learn";
+      if (category === "Build") return "cat-build";
+      if (category === "OSS / PR") return "cat-oss";
+      if (category === "Internship / Career") return "cat-career";
+      return "cat-cgpa";
+    }
+
+    function renderGoals2027(sidebarEl, mainEl) {
+      const s = getState();
+      const items = buildGoals2027List(s);
+      const stats = getGoals2027Stats(s);
+      const q = getQuery().trim().toLowerCase();
+      sidebarEl.innerHTML = "";
+
+      const pct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
+
+      const filtered = items.filter((item) => {
+        if (g27CatFilter !== "all" && item.category !== g27CatFilter) return false;
+        if (g27StatusFilter === "todo" && item.status === "Done") return false;
+        if (g27StatusFilter === "not_started" && item.status !== "Not Started") return false;
+        if (g27StatusFilter === "in_progress" && item.status !== "In Progress") return false;
+        if (g27StatusFilter === "done" && item.status !== "Done") return false;
+        if (q && !`${item.title} ${item.category} ${item.doneCriteria} ${item.note}`.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
+
+      const renderCard = (item) => {
+        const isDone = item.status === "Done";
+        const isProg = item.status === "In Progress";
+        const isEditing = g27EditingId === item.id;
+        const safeUrl = safeHttpUrl(item.link);
+        const orderLabel = `#${String(item.order).padStart(2, "0")}`;
+
+        return `
+          <article class="g27-card ${isDone ? "done" : ""} ${isProg ? "in-progress" : ""}">
+            <div class="g27-card-top">
+              <div class="g27-title-row">
+                <button type="button" class="check-btn ${isDone ? "checked" : ""}" data-g27-check="${esc(item.id)}" title="${isDone ? "Mark Not Started" : "Mark Done"}">${isDone ? "✓" : ""}</button>
+                <span class="g27-order mono">${esc(orderLabel)}</span>
+                <span class="g27-cat-pill ${catCssClass(item.category)}">${esc(item.category)}</span>
+                <h3 class="g27-card-title">${esc(item.title)}</h3>
+              </div>
+              <div class="g27-card-actions">
+                <div class="g27-status-switch" role="group" aria-label="Goal status">
+                  ${["Not Started", "In Progress", "Done"]
+                    .map(
+                      (st) =>
+                        `<button type="button" class="g27-st-btn ${item.status === st ? "active" : ""} ${st === "Done" ? "st-done" : st === "In Progress" ? "st-prog" : ""}" data-g27-set="${esc(item.id)}" data-st="${esc(st)}">${st === "Not Started" ? "To Do" : st}</button>`
+                    )
+                    .join("")}
+                </div>
+                <button type="button" class="btn btn-ghost g27-meta-btn ${isEditing ? "active" : ""}" data-g27-edit="${esc(item.id)}" title="Add or edit proof link / notes">${item.link || item.note ? "Edit Note" : "+ Note / Link"}</button>
+                ${item.isCustom ? `<button type="button" class="icon-del-btn" data-g27-del="${esc(item.id)}" title="Remove custom goal">✕</button>` : ""}
+              </div>
+            </div>
+
+            ${item.doneCriteria ? `<p class="g27-criteria">${esc(item.doneCriteria)}</p>` : ""}
+
+            ${
+              safeUrl || item.note
+                ? `<div class="g27-saved-meta">
+                    ${safeUrl ? `<a class="g27-link-pill" href="${esc(safeUrl)}" target="_blank" rel="noopener noreferrer">Proof Link ↗</a>` : ""}
+                    ${item.note ? `<span class="g27-note-text">${esc(item.note)}</span>` : ""}
+                  </div>`
+                : ""
+            }
+
+            ${
+              isEditing
+                ? `<form class="g27-edit-form" data-g27-form="${esc(item.id)}">
+                    <input type="url" class="compose-input g27-link-inp" placeholder="Proof / Repo / PR URL (https://...)" value="${esc(item.link)}" />
+                    <input type="text" class="compose-input g27-note-inp" placeholder="Quick progress note..." value="${esc(item.note)}" />
+                    <div class="g27-edit-btns">
+                      <button type="submit" class="btn btn-primary">Save</button>
+                      <button type="button" class="btn btn-ghost" data-g27-cancel="1">Cancel</button>
+                    </div>
+                  </form>`
+                : ""
+            }
+          </article>
+        `;
+      };
+
+      let listHtml = "";
+      if (filtered.length === 0) {
+        listHtml = `<div class="empty-state"><p><strong>No matching April 2027 goals.</strong></p><p>Try changing the category, status filter, or search text.</p></div>`;
+      } else if (g27GroupMode === "grouped") {
+        const categoriesToShow =
+          g27CatFilter === "all" ? GOALS_2027_CATEGORIES : GOALS_2027_CATEGORIES.filter((c) => c === g27CatFilter);
+        listHtml = categoriesToShow
+          .map((cat) => {
+            const catItems = filtered.filter((x) => x.category === cat);
+            if (!catItems.length) return "";
+            const catAll = items.filter((x) => x.category === cat);
+            const catDone = catAll.filter((x) => x.status === "Done").length;
+            return `
+              <section class="g27-cat-group">
+                <div class="g27-cat-head">
+                  <div class="g27-cat-head-left">
+                    <span class="g27-cat-pill ${catCssClass(cat)}">${esc(cat)}</span>
+                    <span class="mono g27-cat-count">${catDone}/${catAll.length} done</span>
+                  </div>
+                </div>
+                <div class="g27-list">
+                  ${catItems.map(renderCard).join("")}
+                </div>
+              </section>
+            `;
+          })
+          .join("");
+      } else {
+        listHtml = `<section class="g27-list">${filtered.map(renderCard).join("")}</section>`;
+      }
+
+      mainEl.innerHTML = `
+        <section class="cockpit-card corner-ornate g27-mission-card">
+          <div class="g27-mission-head">
+            <div>
+              <span class="g27-eyebrow mono">ROADMAP TARGET · TILL APRIL 2027</span>
+              <h1 class="g27-title">🎯 ${esc(GOALS_2027_META.title)}</h1>
+            </div>
+            <div class="g27-mission-stats">
+              <div class="g27-stat-chips">
+                <span class="g27-stat-pill done mono">${stats.done}/${stats.total} Done (${pct}%)</span>
+                <span class="g27-stat-pill prog mono">${stats.inProgress} In Progress</span>
+                <span class="g27-stat-pill todo mono">${stats.notStarted} Not Started</span>
+              </div>
+              <a class="btn btn-ghost" href="${esc(GOALS_2027_META.notionUrl)}" target="_blank" rel="noopener noreferrer">Open Notion ↗</a>
+            </div>
+          </div>
+
+          <div class="bar-track g27-overall-bar">
+            <div class="bar-fill easy-bg" style="width:${pct}%"></div>
+          </div>
+
+          <div class="g27-objective-box">
+            <strong>Core Objective:</strong> ${esc(GOALS_2027_META.objective)}
+          </div>
+
+          <div class="g27-rules-grid">
+            ${GOALS_2027_META.rules
+              .map(
+                (r) => `
+                <div class="g27-rule-card">
+                  <div class="g27-rule-title">${esc(r.title)}</div>
+                  <div class="g27-rule-text">${esc(r.text)}</div>
+                </div>`
+              )
+              .join("")}
+          </div>
+        </section>
+
+        <form id="g27CreateForm" class="compose-card">
+          <input id="g27NewTitle" class="compose-input compose-grow" type="text" placeholder="Add another milestone to April 2027 list..." required />
+          <select id="g27NewCat" class="compose-select">
+            ${GOALS_2027_CATEGORIES.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+          </select>
+          <input id="g27NewCriteria" class="compose-input compose-grow" type="text" placeholder="Done criteria (optional)..." />
+          <button type="submit" class="btn btn-primary">+ Add Goal</button>
+        </form>
+
+        <section class="filters-bar g27-filters">
+          <div class="filter-group">
+            <button type="button" class="chip ${g27CatFilter === "all" ? "active" : ""}" data-g27-cat="all">All Categories (${items.length})</button>
+            ${GOALS_2027_CATEGORIES.map((c) => {
+              const subset = items.filter((x) => x.category === c);
+              const doneN = subset.filter((x) => x.status === "Done").length;
+              return `<button type="button" class="chip ${g27CatFilter === c ? "active" : ""}" data-g27-cat="${esc(c)}">${esc(c)} (${doneN}/${subset.length})</button>`;
+            }).join("")}
+          </div>
+          <div class="filter-group">
+            <button type="button" class="chip ${g27StatusFilter === "all" ? "active" : ""}" data-g27-status="all">All Statuses</button>
+            <button type="button" class="chip ${g27StatusFilter === "todo" ? "active" : ""}" data-g27-status="todo">To Do (${stats.total - stats.done})</button>
+            <button type="button" class="chip ${g27StatusFilter === "in_progress" ? "active" : ""}" data-g27-status="in_progress">In Progress (${stats.inProgress})</button>
+            <button type="button" class="chip ${g27StatusFilter === "done" ? "active" : ""}" data-g27-status="done">Done (${stats.done})</button>
+          </div>
+          <div class="filter-group">
+            <button type="button" class="chip ${g27GroupMode === "ordered" ? "active" : ""}" data-g27-mode="ordered">Ordered (#1–${items.length})</button>
+            <button type="button" class="chip ${g27GroupMode === "grouped" ? "active" : ""}" data-g27-mode="grouped">By Category</button>
+          </div>
+        </section>
+
+        <div class="view-meta">
+          <h2 class="view-title">April 2027 Milestones</h2>
+          <span class="view-count mono">${filtered.length} shown · ${stats.done} done</span>
+        </div>
+
+        ${listHtml}
+      `;
+
+      mainEl.querySelector("#g27CreateForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = mainEl.querySelector("#g27NewTitle").value.trim();
+        if (!title) return;
+        const category = mainEl.querySelector("#g27NewCat").value;
+        const doneCriteria = mainEl.querySelector("#g27NewCriteria").value.trim();
+        const cur = getState();
+        const store = ensureGoals2027Store(cur);
+        const allCur = buildGoals2027List(cur);
+        const maxOrder = allCur.reduce((mx, x) => Math.max(mx, Number(x.order) || 0), 28);
+        const id = uid("g27c");
+        store.custom.push({
+          id,
+          order: maxOrder + 1,
+          category,
+          title,
+          doneCriteria,
+          status: "Not Started",
+          createdAt: new Date().toISOString(),
+        });
+        store.statuses[id] = "Not Started";
+        saveLocalMirror();
+        renderBadges();
+        renderGoals2027(sidebarEl, mainEl);
+        await sync("setGoals2027", store);
+        renderBadges();
+        showToast("Added milestone to April 2027");
+      });
+
+      mainEl.querySelectorAll("[data-g27-cat]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          g27CatFilter = btn.dataset.g27Cat;
+          renderGoals2027(sidebarEl, mainEl);
+        });
+      });
+
+      mainEl.querySelectorAll("[data-g27-status]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          g27StatusFilter = btn.dataset.g27Status;
+          renderGoals2027(sidebarEl, mainEl);
+        });
+      });
+
+      mainEl.querySelectorAll("[data-g27-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          g27GroupMode = btn.dataset.g27Mode;
+          renderGoals2027(sidebarEl, mainEl);
+        });
+      });
+
+      const updateGoalStatus = async (goalId, nextStatus) => {
+        const cur = getState();
+        const store = ensureGoals2027Store(cur);
+        store.statuses[goalId] = nextStatus;
+        const customItem = store.custom.find((x) => x.id === goalId);
+        if (customItem) customItem.status = nextStatus;
+        saveLocalMirror();
+        renderBadges();
+        renderGoals2027(sidebarEl, mainEl);
+        await sync("setGoals2027", store);
+        renderBadges();
+      };
+
+      mainEl.querySelectorAll("[data-g27-check]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.g27Check;
+          const item = buildGoals2027List(getState()).find((x) => x.id === id);
+          if (!item) return;
+          const nextStatus = item.status === "Done" ? "Not Started" : "Done";
+          updateGoalStatus(id, nextStatus);
+        });
+      });
+
+      mainEl.querySelectorAll("[data-g27-set]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          updateGoalStatus(btn.dataset.g27Set, btn.dataset.st);
+        });
+      });
+
+      mainEl.querySelectorAll("[data-g27-edit]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.g27Edit;
+          g27EditingId = g27EditingId === id ? null : id;
+          renderGoals2027(sidebarEl, mainEl);
+        });
+      });
+
+      mainEl.querySelectorAll("[data-g27-cancel]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          g27EditingId = null;
+          renderGoals2027(sidebarEl, mainEl);
+        });
+      });
+
+      mainEl.querySelectorAll("[data-g27-form]").forEach((form) => {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const id = form.dataset.g27Form;
+          const rawUrl = form.querySelector(".g27-link-inp").value.trim();
+          const link = rawUrl ? safeHttpUrl(rawUrl) : "";
+          if (rawUrl && !link) {
+            showToast("Enter a valid http:// or https:// URL");
+            return;
+          }
+          const note = form.querySelector(".g27-note-inp").value.trim();
+          const cur = getState();
+          const store = ensureGoals2027Store(cur);
+          if (link) store.links[id] = link;
+          else delete store.links[id];
+          if (note) store.notes[id] = note;
+          else delete store.notes[id];
+          g27EditingId = null;
+          saveLocalMirror();
+          renderGoals2027(sidebarEl, mainEl);
+          await sync("setGoals2027", store);
+          showToast("Saved milestone note & link");
+        });
+      });
+
+      mainEl.querySelectorAll("[data-g27-del]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.g27Del;
+          const cur = getState();
+          const store = ensureGoals2027Store(cur);
+          store.custom = store.custom.filter((x) => x.id !== id);
+          delete store.statuses[id];
+          delete store.links[id];
+          delete store.notes[id];
+          if (g27EditingId === id) g27EditingId = null;
+          saveLocalMirror();
+          renderBadges();
+          renderGoals2027(sidebarEl, mainEl);
+          await sync("setGoals2027", store);
           renderBadges();
         });
       });
@@ -2792,6 +3245,7 @@
       else if (section === "dashboard") renderDashboardView(sidebarEl, mainEl);
       else if (section === "daily") renderDaily(sidebarEl, mainEl);
       else if (section === "longterm") renderLongTerm(sidebarEl, mainEl);
+      else if (section === "goals2027") renderGoals2027(sidebarEl, mainEl);
       else if (section === "health") renderHealth(sidebarEl, mainEl);
       else if (section === "projects") renderProjects(sidebarEl, mainEl);
       else if (section === "scratchpad") renderScratchpad(sidebarEl, mainEl);
@@ -2826,5 +3280,8 @@
     return { render, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet, selectChatBuddy, resetCloudViewState };
   }
 
-  window.DeathNoteSections = { createController: renderSectionsController };
+  window.DeathNoteSections = {
+    createController: renderSectionsController,
+    getGoals2027Stats,
+  };
 })();

@@ -174,6 +174,10 @@ function registerIpc() {
   ipcMain.handle("db:upsertHealthLog", (_evt, logDate, entry) => withSync(db.upsertHealthLog(logDate, entry)));
   ipcMain.handle("db:upsertLongTermGoal", (_evt, goal) => withSync(db.upsertLongTermGoal(goal)));
   ipcMain.handle("db:deleteLongTermGoal", (_evt, id) => withSync(db.deleteLongTermGoal(id)));
+  ipcMain.handle("db:setGoals2027", (_evt, goals2027) => {
+    db.setUiPref("goals2027", goals2027 && typeof goals2027 === "object" ? goals2027 : { statuses: {}, links: {}, notes: {}, custom: [] });
+    return withSync(db.getState());
+  });
   ipcMain.handle("db:addStudySession", (_evt, session) => withSync(db.addStudySession(session)));
   ipcMain.handle("db:upsertScratchPage", (_evt, page) => withSync(db.upsertScratchPage(page)));
   ipcMain.handle("db:deleteScratchPage", (_evt, id) => withSync(db.deleteScratchPage(id)));

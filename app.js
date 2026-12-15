@@ -36,6 +36,7 @@
       },
       healthLogs: {},
       longTermGoals: [],
+      goals2027: { statuses: {}, links: {}, notes: {}, custom: [] },
       studySessions: [],
       dailyTasks: [],
       projects: [],
@@ -88,6 +89,33 @@
       },
       healthLogs: parsed && typeof parsed.healthLogs === "object" && parsed.healthLogs ? parsed.healthLogs : {},
       longTermGoals: Array.isArray(parsed?.longTermGoals) ? parsed.longTermGoals : [],
+      goals2027: (() => {
+        const raw = parsed && typeof parsed.goals2027 === "object" && parsed.goals2027 ? parsed.goals2027 : {};
+        const statuses = {};
+        if (raw.statuses && typeof raw.statuses === "object") {
+          for (const [k, v] of Object.entries(raw.statuses)) {
+            if (v === "Not Started" || v === "In Progress" || v === "Done") {
+              statuses[String(k)] = v;
+            }
+          }
+        }
+        const links = {};
+        if (raw.links && typeof raw.links === "object") {
+          for (const [k, v] of Object.entries(raw.links)) {
+            if (typeof v === "string" && v.trim()) links[String(k)] = v.trim();
+          }
+        }
+        const notes = {};
+        if (raw.notes && typeof raw.notes === "object") {
+          for (const [k, v] of Object.entries(raw.notes)) {
+            if (typeof v === "string" && v.trim()) notes[String(k)] = v.trim();
+          }
+        }
+        const custom = Array.isArray(raw.custom)
+          ? raw.custom.filter((item) => item && typeof item === "object" && item.id && item.title)
+          : [];
+        return { statuses, links, notes, custom };
+      })(),
       studySessions: Array.isArray(parsed?.studySessions) ? parsed.studySessions : [],
       dailyTasks: Array.isArray(parsed?.dailyTasks) ? parsed.dailyTasks : [],
       projects: Array.isArray(parsed?.projects) ? parsed.projects : [],
@@ -301,6 +329,7 @@
     secBadgeLeetcode: document.getElementById("secBadgeLeetcode"),
     secBadgeDaily: document.getElementById("secBadgeDaily"),
     secBadgeLongterm: document.getElementById("secBadgeLongterm"),
+    secBadgeGoals2027: document.getElementById("secBadgeGoals2027"),
     secBadgeHealth: document.getElementById("secBadgeHealth"),
     secBadgeProjects: document.getElementById("secBadgeProjects"),
     secBadgeScratch: document.getElementById("secBadgeScratch"),
@@ -1045,6 +1074,12 @@
     els.secBadgeLeetcode.textContent = `${lcDone}/${trackList.length}`;
     els.secBadgeDaily.textContent = String(dailyAlive);
     els.secBadgeLongterm.textContent = String(ltOpen);
+    if (els.secBadgeGoals2027) {
+      const g27 = window.DeathNoteSections?.getGoals2027Stats
+        ? window.DeathNoteSections.getGoals2027Stats(state)
+        : { done: 0, total: 28 };
+      els.secBadgeGoals2027.textContent = `${g27.done}/${g27.total}`;
+    }
     els.secBadgeHealth.textContent = `${hMet}/${hTotal}`;
     els.secBadgeProjects.textContent = String(projCount);
     els.secBadgeScratch.textContent = String(scratchCount);

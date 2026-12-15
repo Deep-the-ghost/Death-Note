@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld("lcDesktop", {
   upsertHealthLog: (logDate, entry) => ipcRenderer.invoke("db:upsertHealthLog", logDate, entry),
   upsertLongTermGoal: (goal) => ipcRenderer.invoke("db:upsertLongTermGoal", goal),
   deleteLongTermGoal: (id) => ipcRenderer.invoke("db:deleteLongTermGoal", id),
+  setGoals2027: (goals2027) => ipcRenderer.invoke("db:setGoals2027", goals2027),
   addStudySession: (session) => ipcRenderer.invoke("db:addStudySession", session),
   upsertScratchPage: (page) => ipcRenderer.invoke("db:upsertScratchPage", page),
   deleteScratchPage: (id) => ipcRenderer.invoke("db:deleteScratchPage", id),

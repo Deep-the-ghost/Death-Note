@@ -272,13 +272,21 @@
   }
 
   function hasMeaningfulData(state) {
+    const g27 = state?.goals2027;
+    const hasG27 =
+      g27 &&
+      (Object.keys(g27.statuses || {}).length > 0 ||
+        Object.keys(g27.links || {}).length > 0 ||
+        Object.keys(g27.notes || {}).length > 0 ||
+        (Array.isArray(g27.custom) && g27.custom.length > 0));
     return (
       Object.keys(state?.solved || {}).length > 0 ||
       (state?.dailyTasks || []).length > 0 ||
       (state?.longTermGoals || []).length > 0 ||
       (state?.studySessions || []).length > 0 ||
       (state?.projects || []).length > 0 ||
-      Object.keys(state?.healthLogs || {}).length > 0
+      Object.keys(state?.healthLogs || {}).length > 0 ||
+      Boolean(hasG27)
     );
   }
 

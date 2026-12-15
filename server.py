@@ -61,6 +61,7 @@ def build_default_state() -> dict:
         "healthConfig": dict(DEFAULT_HEALTH_CONFIG),
         "healthLogs": {},
         "longTermGoals": [],
+        "goals2027": {"statuses": {}, "links": {}, "notes": {}, "custom": []},
         "studySessions": [],
         "dailyTasks": [],
         "projects": [],
@@ -166,6 +167,30 @@ def normalize_state(raw: dict) -> dict:
     raw_rest = raw.get("restDates") if isinstance(raw.get("restDates"), list) else []
     rest_dates = sorted({str(d) for d in raw_rest if isinstance(d, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", d)})
 
+    raw_g27 = raw.get("goals2027") if isinstance(raw.get("goals2027"), dict) else {}
+    g27_statuses = (
+        {
+            str(k): str(v)
+            for k, v in raw_g27.get("statuses", {}).items()
+            if str(v) in ("Not Started", "In Progress", "Done")
+        }
+        if isinstance(raw_g27.get("statuses"), dict)
+        else {}
+    )
+    g27_links = (
+        {str(k): str(v) for k, v in raw_g27.get("links", {}).items() if isinstance(v, str) and v.strip()}
+        if isinstance(raw_g27.get("links"), dict)
+        else {}
+    )
+    g27_notes = (
+        {str(k): str(v) for k, v in raw_g27.get("notes", {}).items() if isinstance(v, str) and v.strip()}
+        if isinstance(raw_g27.get("notes"), dict)
+        else {}
+    )
+    g27_custom = [
+        item for item in raw_g27.get("custom", []) if isinstance(item, dict) and item.get("id") and item.get("title")
+    ] if isinstance(raw_g27.get("custom"), list) else []
+
     return {
         "solved": solved,
         "review": review,
@@ -183,6 +208,12 @@ def normalize_state(raw: dict) -> dict:
         "healthConfig": health_config,
         "healthLogs": health_logs,
         "longTermGoals": list_of_dicts("longTermGoals"),
+        "goals2027": {
+            "statuses": g27_statuses,
+            "links": g27_links,
+            "notes": g27_notes,
+            "custom": g27_custom,
+        },
         "studySessions": list_of_dicts("studySessions"),
         "dailyTasks": list_of_dicts("dailyTasks"),
         "projects": list_of_dicts("projects"),
@@ -307,6 +338,7 @@ class TrackerHandler(BaseHTTPRequestHandler):
                 "healthConfig",
                 "healthLogs",
                 "longTermGoals",
+                "goals2027",
                 "studySessions",
                 "dailyTasks",
                 "projects",
@@ -400,6 +432,8 @@ class TrackerHandler(BaseHTTPRequestHandler):
                     state["restDates"] = body["restDates"]
                 if isinstance(body.get("healthConfig"), dict):
                     state["healthConfig"] = {**state.get("healthConfig", DEFAULT_HEALTH_CONFIG), **body["healthConfig"]}
+                if isinstance(body.get("goals2027"), dict):
+                    state["goals2027"] = body["goals2027"]
                 state = normalize_state(state)
                 write_state_unlocked(state)
             self._send_json(HTTPStatus.OK, state)

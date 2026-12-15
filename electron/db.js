@@ -360,6 +360,13 @@ class TrackerDatabase {
       ...DEFAULT_HEALTH_CONFIG,
       ...(this.getUiPref("healthConfig", {}) || {}),
     };
+    const rawG27 = this.getUiPref("goals2027", {});
+    const goals2027 = {
+      statuses: rawG27 && typeof rawG27.statuses === "object" && rawG27.statuses ? rawG27.statuses : {},
+      links: rawG27 && typeof rawG27.links === "object" && rawG27.links ? rawG27.links : {},
+      notes: rawG27 && typeof rawG27.notes === "object" && rawG27.notes ? rawG27.notes : {},
+      custom: Array.isArray(rawG27?.custom) ? rawG27.custom : [],
+    };
 
     const dailyTasks = this._queryAll(
       `SELECT id, title, bucket, priority, due_date, done, done_date, created_at FROM daily_tasks ORDER BY done ASC, created_at DESC`
@@ -462,6 +469,7 @@ class TrackerDatabase {
       healthConfig,
       healthLogs,
       longTermGoals,
+      goals2027,
       studySessions,
       dailyTasks,
       projects,
@@ -592,6 +600,13 @@ class TrackerDatabase {
         this.db.run(
           `INSERT INTO ui_prefs (key, value) VALUES ('healthConfig', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
           [JSON.stringify({ ...DEFAULT_HEALTH_CONFIG, ...rawState.healthConfig })]
+        );
+      }
+
+      if (rawState?.goals2027 && typeof rawState.goals2027 === "object") {
+        this.db.run(
+          `INSERT INTO ui_prefs (key, value) VALUES ('goals2027', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+          [JSON.stringify(rawState.goals2027)]
         );
       }
 
