@@ -147,7 +147,7 @@
   let state = loadLocalState();
   let backendConnected = false;
   let cloudAuth = { signedIn: false, user: null, skippedOffline: false };
-  let activeSection = "today";
+  let activeSection = "home";
   let activeTopicId = "all";
   let statusFilter = "all";
   let diffFilter = "all";
@@ -432,7 +432,7 @@
     { id: "lavender", label: "Lavender + Baby Pink", mode: "dark", colors: ["#17112e", "#a855f7", "#f472b6"] },
     { id: "blossom-lavender", label: "Lavender + Pink · Blossoms", mode: "dark", colors: ["#17112e", "#ec4899", "#e9d5ff"] },
     { id: "matrix-dark", label: "Matrix Rain (Blood Red)", mode: "dark", colors: ["#080102", "#dc2626", "#ff4d5e"] },
-    { id: "deathnote", label: "Death Note", mode: "dark", colors: ["#09090d", "#b91c1c", "#dcc7a1"] },
+    { id: "deathnote", label: "Ascent", mode: "dark", colors: ["#0c0c14", "#8560ff", "#b8a4ff"] },
     { id: "shinigami", label: "Shinigami Crimson", mode: "dark", colors: ["#12080d", "#e11d48", "#fda4af"] },
     { id: "forest", label: "Emerald Terminal", mode: "dark", colors: ["#0d1713", "#10b981", "#5eead4"] },
     { id: "amber", label: "Warm Carbon", mode: "dark", colors: ["#181411", "#f59e0b", "#fcd34d"] },
@@ -871,24 +871,8 @@
       return;
     }
 
-    els.introOwnerForm.hidden = true;
-    els.introOwnerStatic.hidden = false;
-    els.introOwnerName.textContent = owner;
-    els.introOverlay.classList.remove("is-hidden", "is-closing");
-    els.introOverlay.setAttribute("aria-hidden", "false");
-
-    const dismiss = () => closeIntroSplash();
-    els.introOverlay.addEventListener("click", dismiss, { once: true });
-    document.addEventListener(
-      "keydown",
-      function onIntroKey() {
-        if (!els.introOverlay.classList.contains("is-hidden") && els.introOwnerForm.hidden) {
-          dismiss();
-        }
-      },
-      { once: true }
-    );
-    introDismissTimer = setTimeout(dismiss, 1500);
+    els.introOverlay.classList.add("is-hidden");
+    els.introOverlay.setAttribute("aria-hidden", "true");
   }
 
   async function handleCloudAuthResult(res) {
@@ -1292,6 +1276,7 @@
   };
 
   function updateTimerDomOnly() {
+    sectionsController.academy.tick();
     const clockEl = document.getElementById("todayTimerClock");
     const metaEl = document.getElementById("todayTimerMeta");
     const dotEl = document.getElementById("todayTimerDot");
@@ -1370,10 +1355,14 @@
         }
       } catch {}
       timerState.running = true;
+      let lastTick = Date.now();
       timerState.intervalId = setInterval(() => {
-        timerState.sessionSec++;
+        const elapsed = Math.floor((Date.now() - lastTick) / 1000);
+        if (elapsed < 1) return;
+        lastTick += elapsed * 1000;
+        timerState.sessionSec += timerState.mode === "countdown" ? Math.min(elapsed, timerState.remainingSec) : elapsed;
         if (timerState.mode === "countdown") {
-          timerState.remainingSec = Math.max(0, timerState.remainingSec - 1);
+          timerState.remainingSec = Math.max(0, timerState.remainingSec - elapsed);
           if (timerState.remainingSec === 0) {
             const isBreak = timerState.presetMin === 5;
             timerController.pause();
@@ -1382,6 +1371,7 @@
               timerState.sessionSec = 0;
               timerState.remainingSec = 5 * 60;
               updateTimerDomOnly();
+              renderAll();
               showToast("5m Break finished — back to work!");
               notifyTimerDone("5m Break Complete", "Ready for your next focus block.");
             } else {
@@ -1391,7 +1381,7 @@
             return;
           }
         } else {
-          timerState.elapsedSec++;
+          timerState.elapsedSec += elapsed;
         }
         updateTimerDomOnly();
       }, 1000);
@@ -1959,6 +1949,7 @@
     });
 
     if (isLc) {
+      sectionsController.academy.header(activeSection);
       els.sidebarSectionContext.hidden = true;
       renderTopicNav();
       renderProblems();
@@ -2243,6 +2234,7 @@
   if (els.continueOfflineBtn) {
     els.continueOfflineBtn.addEventListener("click", () => {
       cloudAuth.skippedOffline = true;
+      renderAll();
       hideAuthSplash();
       runStartupIntro();
     });
@@ -2584,7 +2576,8 @@
 
   // Keyboard shortcuts
   document.addEventListener("keydown", (e) => {
-    if (e.key === "/" && document.activeElement !== els.searchInput && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+    if (document.querySelector("dialog[open]")) return;
+    if (e.key === "/" && activeSection !== "home" && document.activeElement !== els.searchInput && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
       e.preventDefault();
       els.searchInput.focus();
     } else if (e.key === "Escape") {

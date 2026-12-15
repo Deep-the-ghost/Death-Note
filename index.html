@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Death Note</title>
-  <meta name="description" content="Death Note — Personal LeetCode 450 & Study Discipline Tracker synced across desktop and web." />
+  <title>Death Note · AI Engineer</title>
+  <meta name="description" content="Death Note — Study AI engineering with hands-on labs, daily focus sessions, LeetCode practice and a career planner." />
   <meta name="theme-color" content="#09090d" />
   <link rel="icon" type="image/png" href="assets/icon.png" />
   <link rel="apple-touch-icon" href="assets/icon.png" />
@@ -12,13 +12,26 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=27" />
-  <script defer src="vendor/supabase.js?v=27"></script>
-  <script defer src="data.js?v=27"></script>
-  <script defer src="cloud-shared.js?v=27"></script>
-  <script defer src="web-cloud.js?v=27"></script>
-  <script defer src="sections.js?v=27"></script>
-  <script defer src="app.js?v=27"></script>
+  <link rel="stylesheet" href="styles.css?v=29" />
+  <script defer src="vendor/supabase.js?v=29"></script>
+  <script defer src="data.js?v=29"></script>
+  <script defer src="cloud-shared.js?v=29"></script>
+  <script defer src="web-cloud.js?v=29"></script>
+  <link rel="stylesheet" href="assets/academy.css?v=29" />
+  <script defer src="assets/path.js?v=29"></script>
+  <script defer src="assets/core-lessons.js?v=29"></script>
+  <script defer src="assets/software-labs.js?v=29"></script>
+  <script defer src="assets/advanced-labs.js?v=29"></script>
+  <script defer src="assets/studio.js?v=29"></script>
+  <script defer src="assets/degree.js?v=29"></script>
+  <script defer src="assets/radar.js?v=29"></script>
+  <script defer src="assets/atlas.js?v=29"></script>
+  <script defer src="assets/academy.js?v=29"></script>
+  <link rel="stylesheet" href="assets/atlas.css?v=29" />
+  <link rel="stylesheet" href="assets/degree.css?v=29" />
+  <link rel="stylesheet" href="assets/radar.css?v=29" />
+  <script defer src="sections.js?v=29"></script>
+  <script defer src="app.js?v=29"></script>
 </head>
 <body>
   <canvas id="ambientBgCanvas" class="ambient-bg-canvas" aria-hidden="true"></canvas>
@@ -26,13 +39,13 @@
   <section id="authOverlay" class="auth-page-overlay" aria-label="Account Sign In" hidden>
     <div class="auth-page-card corner-ornate">
       <div class="auth-page-head">
-        <div class="brand-mark" aria-hidden="true">DN</div>
+        <svg class="as-logo" viewBox="0 0 40 40" aria-hidden="true"><path fill="#8662ff" d="M20 1 38 34H29L20 17 11 34H2z"/><path fill="#d7ccff" d="M20 1 24 8 10 34H2z"/><path fill="#ad93ff" d="m20 23 7 12-7 4-7-4z"/></svg>
         <div>
           <div class="drawer-meta mono">DEATH NOTE CLOUD</div>
-          <h1 class="auth-page-title">Task Force Access</h1>
+          <h1 class="auth-page-title">Welcome back</h1>
         </div>
       </div>
-      <p class="auth-page-sub">Sign in to sync your notebook across devices and join buddy Honor standings.</p>
+      <p class="auth-page-sub">Continue your AI engineering journey. Sign in to sync your existing progress.</p>
 
       <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
         <button id="authTabSignIn" type="button" class="auth-tab active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>
@@ -47,13 +60,13 @@
         <label class="field">
           <span>Password</span>
           <div class="pass-input-wrap">
-            <input id="authPassInput" type="text" minlength="6" placeholder="Minimum 6 characters" autocomplete="current-password" required />
-            <button id="togglePassVisBtn" type="button" class="pass-toggle-btn" title="Toggle password visibility">Hide</button>
+            <input id="authPassInput" type="password" minlength="6" placeholder="Minimum 6 characters" autocomplete="current-password" required />
+            <button id="togglePassVisBtn" type="button" class="pass-toggle-btn" title="Toggle password visibility">Show</button>
           </div>
         </label>
         <label id="authConfirmWrap" class="field" hidden>
           <span>Confirm Password</span>
-          <input id="authConfirmInput" type="text" minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
+          <input id="authConfirmInput" type="password" minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
         </label>
 
         <div id="authFeedbackMsg" class="auth-feedback" hidden></div>
@@ -63,7 +76,7 @@
 
       <div class="auth-page-foot">
         <button id="continueOfflineBtn" type="button" class="link-btn" style="color:var(--text-muted);">
-          Skip for now · Use Offline Vault Only
+          Continue offline
         </button>
       </div>
     </div>
@@ -81,7 +94,7 @@
         </svg>
         <h1 class="dn-cover-title">DEATH NOTE</h1>
         <div class="dn-divider" aria-hidden="true"><span>◆</span></div>
-        <p class="dn-cover-rule">“Whosever name is written in this note shall fall.”</p>
+        <p class="dn-cover-rule">Your path to AI engineering</p>
 
         <div id="introOwnerStatic" class="dn-owner-static" hidden>
           <span class="dn-owner-label">THIS NOTEBOOK BELONGS TO</span>
@@ -90,7 +103,7 @@
         </div>
 
         <form id="introOwnerForm" class="dn-owner-form" hidden>
-          <label class="dn-owner-label" for="introOwnerInput">INSCRIBE YOUR NAME TO CLAIM THIS NOTEBOOK</label>
+          <label class="dn-owner-label" for="introOwnerInput">What should we call you?</label>
           <div class="dn-owner-input-row">
             <input
               id="introOwnerInput"
@@ -100,7 +113,7 @@
               autocomplete="off"
               required
             />
-            <button type="submit" class="btn btn-primary">Claim</button>
+            <button type="submit" class="btn btn-primary">Continue</button>
           </div>
         </form>
       </div>
@@ -114,32 +127,20 @@
     <!-- Sidebar -->
     <aside id="sidebar" class="sidebar" aria-label="Notebook Navigation">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">DN</div>
+        <svg class="as-logo" viewBox="0 0 40 40" aria-hidden="true"><path fill="#8662ff" d="M20 1 38 34H29L20 17 11 34H2z"/><path fill="#d7ccff" d="M20 1 24 8 10 34H2z"/><path fill="#ad93ff" d="m20 23 7 12-7 4-7-4z"/></svg>
         <div class="brand-text">
-          <div class="brand-title">DEATH NOTE</div>
+          <div class="brand-title">Death Note</div>
           <div id="ownerSubBtn" class="brand-sub owner-editable" title="Click to change notebook holder">
-            Holder: <span id="ownerNameDisplay">—</span>
+            <span id="ownerNameDisplay">—</span>
           </div>
         </div>
         <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close sidebar">✕</button>
       </div>
 
-      <!-- Primary Section Switcher (8 Sections in clean 2x4 grid) -->
-      <nav id="sectionNav" class="section-nav" aria-label="Notebook Sections">
-        <button class="sec-btn active" data-section="today" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-            <span class="sec-name">Today</span>
-          </span>
-          <span id="secBadgeToday" class="sec-badge mono">0m</span>
-        </button>
-        <button class="sec-btn" data-section="dashboard" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>
-            <span class="sec-name">Dashboard</span>
-          </span>
-          <span id="secBadgeDash" class="sec-badge mono">0%</span>
-        </button>
+      <nav id="sectionNav" class="section-nav" aria-label="Workspace">
+        <div class="nav-label">Workspace</div>
+        <button class="sec-btn" data-section="home" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg><span class="sec-name">Today</span></span></button>
+        <button class="sec-btn" data-section="path" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4"/></svg><span class="sec-name">AI skill tree</span></span></button>
         <button class="sec-btn" data-section="leetcode" type="button">
           <span class="sec-left">
             <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 8l-5 4 5 4M15 8l5 4-5 4"/></svg>
@@ -147,19 +148,31 @@
           </span>
           <span id="secBadgeLeetcode" class="sec-badge mono">0/450</span>
         </button>
-        <button class="sec-btn" data-section="daily" type="button">
+        <button class="sec-btn" data-section="today" type="button">
           <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-            <span class="sec-name">Daily Goals</span>
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            <span class="sec-name">Study room</span>
           </span>
-          <span id="secBadgeDaily" class="sec-badge mono">0</span>
+          <span id="secBadgeToday" class="sec-badge mono">0m</span>
         </button>
-        <button class="sec-btn" data-section="longterm" type="button">
+        <button class="sec-btn" data-section="dashboard" type="button">
           <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
-            <span class="sec-name">Long-Term</span>
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19h16M7 16V9M12 16V5M17 16v-4"/></svg>
+            <span class="sec-name">Analytics</span>
           </span>
-          <span id="secBadgeLongterm" class="sec-badge mono">0</span>
+          <span id="secBadgeDash" class="sec-badge mono">0%</span>
+        </button>
+        <div class="nav-label">Planning</div>
+        <button class="sec-btn" data-section="degree" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"/></svg><span class="sec-name">Degree plan</span></span></button>
+        <button class="sec-btn" data-section="college" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8"/></svg><span class="sec-name">College</span></span></button>
+        <button class="sec-btn" data-section="oss" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6v6m0 0a3 3 0 1 0 .01 0M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6v1q0 5-10 6"/></svg><span class="sec-name">Open source</span></span></button>
+        <button class="sec-btn" data-section="career" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12q9 4 18 0M12 12v4"/></svg><span class="sec-name">Career</span></span></button>
+        <button class="sec-btn" data-section="projects" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>
+            <span class="sec-name">Projects</span>
+          </span>
+          <span id="secBadgeProjects" class="sec-badge mono">0</span>
         </button>
         <button class="sec-btn" data-section="goals2027" type="button">
           <span class="sec-left">
@@ -168,26 +181,34 @@
           </span>
           <span id="secBadgeGoals2027" class="sec-badge mono">0/28</span>
         </button>
+        <button class="sec-btn" data-section="daily" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span class="sec-name">Daily goals</span>
+          </span>
+          <span id="secBadgeDaily" class="sec-badge mono">0</span>
+        </button>
+        <button class="sec-btn" data-section="longterm" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+            <span class="sec-name">Long-term goals</span>
+          </span>
+          <span id="secBadgeLongterm" class="sec-badge mono">0</span>
+        </button>
+        <div class="nav-label">Personal</div>
+        <button class="sec-btn" data-section="scratchpad" type="button">
+          <span class="sec-left">
+            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="sec-name">Notes</span>
+          </span>
+          <span id="secBadgeScratch" class="sec-badge mono">1</span>
+        </button>
         <button class="sec-btn" data-section="health" type="button">
           <span class="sec-left">
             <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 7.6a5.4 5.4 0 0 0-8.8-.8 5.4 5.4 0 0 0-8.8.8c-1.4 2.7-.4 6 2 8.2L12 21l6.8-5.2c2.4-2.2 3.4-5.5 2-8.2z"/></svg>
             <span class="sec-name">Health</span>
           </span>
           <span id="secBadgeHealth" class="sec-badge mono">0/4</span>
-        </button>
-        <button class="sec-btn" data-section="projects" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>
-            <span class="sec-name">Projects</span>
-          </span>
-          <span id="secBadgeProjects" class="sec-badge mono">0</span>
-        </button>
-        <button class="sec-btn" data-section="scratchpad" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span class="sec-name">Black Pages</span>
-          </span>
-          <span id="secBadgeScratch" class="sec-badge mono">1</span>
         </button>
         <button class="sec-btn" data-section="leaderboard" type="button">
           <span class="sec-left">
@@ -222,14 +243,14 @@
               </svg>
               <div class="ring-center">
                 <span id="overallPct" class="ring-pct">0%</span>
-                <span class="ring-label">Claimed</span>
+                <span class="ring-label">Solved</span>
               </div>
             </div>
             <div class="ring-stats">
               <div class="stat-big">
                 <span id="solvedCount">0</span><span id="trackTotalDenom" class="stat-denom"> / 450</span>
               </div>
-              <div class="stat-sub"><span id="remainingCount">450</span> unmarked</div>
+              <div class="stat-sub"><span id="remainingCount">450</span> remaining</div>
               <div class="stat-review">
                 <span class="review-dot"></span>
                 <span id="reviewCount">0</span> flagged to revisit
@@ -291,7 +312,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <button id="openSidebarBtn" class="icon-btn mobile-only" aria-label="Open navigation menu">☰</button>
-          <div class="search-box">
+          <div id="asDate"></div><div class="search-box">
             <span class="search-icon" aria-hidden="true">⌕</span>
             <input
               id="searchInput"
@@ -302,13 +323,13 @@
           </div>
         </div>
 
-        <div class="topbar-actions">
+        <div class="topbar-actions"><div id="asTools"></div>
           <button id="updateReadyBtn" class="btn btn-primary" type="button" hidden title="Restart to apply downloaded update">
             ↻ Restart &amp; Update
           </button>
           <button id="randomBtn" class="btn btn-primary" title="Draw an unmarked name from current view">
             <svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 4L9 15M20 4l-6 1-7 7-3 8 8-3 7-7 1-6z"/><path d="M12 12l3 3"/></svg>
-            <span>Draw Name</span>
+            <span>Random problem</span>
           </button>
           <div id="themePickerWrap" class="theme-picker-wrap">
             <button id="themeBtn" class="btn btn-ghost theme-trigger-btn" type="button" aria-haspopup="true" aria-expanded="false" title="Choose notebook theme">
@@ -326,8 +347,8 @@
         <section class="filters-bar" aria-label="Filters">
           <div class="filter-group" role="group" aria-label="Status Filter">
             <button class="chip active" data-status="all">All</button>
-            <button class="chip" data-status="todo">Unmarked</button>
-            <button class="chip" data-status="solved">Written</button>
+            <button class="chip" data-status="todo">Unsolved</button>
+            <button class="chip" data-status="solved">Solved</button>
             <button class="chip" data-status="review">Revisit</button>
             <button id="dueFilterBtn" class="chip" data-status="due">Due</button>
           </div>

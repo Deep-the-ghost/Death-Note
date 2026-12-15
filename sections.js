@@ -386,7 +386,7 @@
 
       mainEl.innerHTML = `
         <div class="view-meta">
-          <h1 class="view-title">Today</h1>
+          <h1 class="view-title">Study room</h1>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
             <button id="todayRestBtn" type="button" class="chip ${isRestToday ? "active" : ""}" style="font-size:11.5px;" title="Use 1 planned rest day per week without breaking your streak">
               ${isRestToday ? "✓ Rest Day Active (1/wk)" : "Take Rest Day (1/wk)"}
@@ -889,7 +889,7 @@
 
       mainEl.innerHTML = `
         <div class="view-meta">
-          <h1 class="view-title">Dashboard · Improvements &amp; Charts</h1>
+          <h1 class="view-title">Analytics</h1>
           <span class="view-count mono">${esc(s.username || "Holder")} · ${fmtStudy(study.totalSec)} studied</span>
         </div>
 
@@ -3239,8 +3239,11 @@
       });
     }
 
+    const academy = window.createAcademy(ctx, { esc, isoOffset, fmtStudy, fmtClock, pickTodayProblems, buildGoals2027List });
+
     function render(section, sidebarEl, mainEl) {
       if (section !== "chats") stopChatPolling();
+      if (academy.render(section, sidebarEl, mainEl)) return;
       if (section === "today") renderToday(sidebarEl, mainEl);
       else if (section === "dashboard") renderDashboardView(sidebarEl, mainEl);
       else if (section === "daily") renderDaily(sidebarEl, mainEl);
@@ -3277,7 +3280,7 @@
       lbSelectedId = null;
     }
 
-    return { render, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet, selectChatBuddy, resetCloudViewState };
+    return { render, academy, computeStudyStats, fmtStudy, fmtClock, countHealthTargetsMet, selectChatBuddy, resetCloudViewState };
   }
 
   window.DeathNoteSections = {

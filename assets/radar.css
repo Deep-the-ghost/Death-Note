@@ -1,0 +1,40 @@
+#radarDesk { display:grid; gap:16px; min-width:0; container-type:inline-size }
+.rd-banner {
+  display:flex; gap:16px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  background:radial-gradient(ellipse at top right,var(--accent-soft),transparent 68%),var(--surface)
+}
+.rd-banner p { margin:5px 0 }
+.rd-banner small, .rd-item small, .rd-stamp { font-size:12px; line-height:1.55; color:var(--text-muted) }
+.rd-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.rd-item { display:flex; flex-direction:column; align-items:flex-start; gap:10px }
+.rd-react { --rd-hue:#52bbfa }
+.rd-transformers { --rd-hue:#e6af40 }
+.rd-fastapi { --rd-hue:#3ac5ab }
+.rd-pytorch { --rd-hue:#ff805b }
+.rd-item header { display:flex; align-items:center; flex-wrap:wrap; gap:12px; width:100% }
+.rd-glyph {
+  display:grid; place-items:center; width:43px; height:43px; border-radius:12px;
+  color:color-mix(in srgb,var(--rd-hue) 78%,var(--text)); background:color-mix(in srgb,var(--rd-hue) 13%,transparent)
+}
+.rd-glyph svg { width:23px; height:23px }
+.rd-item h3 { margin:0; font-size:17px; line-height:1.35; letter-spacing:-.4px }
+.rd-item code { margin-left:auto; padding:4px 8px; border-radius:7px; font:550 12px var(--font-mono); color:var(--text); background:var(--surface-2) }
+.rd-item .rd-warning { color:var(--text); border-left:3px solid var(--medium); padding-left:8px }
+.rd-stamp { font-size:11px }
+.rd-name { font-size:13px; line-height:1.45 }
+.rd-item p { margin:0; font-size:13px; line-height:1.55 }
+.rd-source { margin:0 0 6px }
+.rd-practice {
+  width:100%; display:grid; gap:7px; justify-items:start; margin-top:auto; padding-top:13px;
+  border-top:1px solid var(--border)
+}
+.rd-practice small { font-size:10px; text-transform:uppercase; letter-spacing:1.1px; font-weight:700 }
+.rd-practice p { color:var(--text) }
+.rd-practice .ai-link { margin-top:3px; min-height:28px }
+@container (max-width:660px) {
+  .rd-grid { grid-template-columns:minmax(0,1fr); gap:12px }
+  .rd-banner .ai-primary { width:100% }
+  .rd-item header { gap:9px }
+  .rd-glyph { width:38px; height:38px }
+  .rd-practice .ai-link { min-height:36px }
+}

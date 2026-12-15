@@ -1,0 +1,61 @@
+/* Degree milestones and credit-weighted CGPA projection */
+.dg-page, .dg-main {display:grid;gap:18px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.dg-page>.ai-head p {margin:6px 0 0}
+.dg-track {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:16px;padding:18px 8px;background:var(--surface);border:1px solid var(--border)}
+.dg-track button {display:flex;flex-direction:column;isolation:isolate;gap:4px;position:relative;text-align:center;min-width:0;font-size:13px;color:var(--text-muted)}
+.dg-track button:before,.dg-track button:after {content:"";z-index:-1;position:absolute;top:20px;width:50%;height:2px;background:var(--border-strong)}
+.dg-track button:before {left:0}
+.dg-track button:after {right:0}
+.dg-track button:first-child:before,.dg-track button:last-child:after {display:none}
+.dg-index {display:grid;place-items:center;width:42px;height:42px;border-radius:50%;font-size:15px;font-weight:700;margin-bottom:6px;background:var(--surface-2);box-shadow:0 0 0 5px var(--surface);border:1px solid var(--border-strong)}
+.dg-track button[aria-pressed=true] {color:var(--text)}
+.dg-track button[aria-pressed=true] .dg-index {background:var(--accent);color:white;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft),0 0 20px var(--accent-border)}
+.dg-track button:hover .dg-index {border-color:var(--as-highlight)}
+.dg-track small {font-size:12px;font-variant-numeric:tabular-nums;color:var(--text-muted)}
+.dg-track button[aria-pressed=true] small {color:var(--as-highlight)}
+.dg-layout {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);align-items:start;gap:18px}
+.dg-stage {background:radial-gradient(ellipse at top right,var(--accent-soft),transparent 60%),var(--surface)}
+.dg-label {font-weight:650;font-size:11px;letter-spacing:1.3px;text-transform:uppercase;color:var(--as-highlight)}
+.dg-stage h2 {font-size:clamp(22px,2vw,29px);margin:8px 0 0;line-height:1.17;letter-spacing:-.75px}
+.dg-stage .ai-head {margin:20px 0 8px;font-size:12px}
+.dg-next,.dg-task {display:flex;align-items:center;gap:14px;margin-top:16px}
+.dg-next .ai-copy small,.dg-task .ai-copy small {margin:0 0 5px;color:var(--text-muted)}
+.dg-task {padding-top:16px;border-top:1px solid var(--border)}
+.dg-task .ai-tile {align-self:flex-start;width:36px;height:36px}
+.dg-task p {margin:4px 0 0;line-height:1.45}
+.dg-task button {min-height:38px}
+.dg-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.dg-fields label {font-size:12px;font-weight:550;display:flex;flex-direction:column;justify-content:flex-end;gap:7px}
+.dg-fields input {width:100%;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);border-radius:8px;padding:10px 11px;font:500 16px var(--font-sans);font-variant-numeric:tabular-nums}
+.dg-fields input:focus {outline:2px solid var(--as-highlight);outline-offset:1px}
+.dg-fields input:out-of-range {border-color:var(--hard)}
+.dg-result {background:var(--surface-2);padding:16px 18px;border-radius:11px;margin:16px 0}
+.dg-result strong {display:block;font-size:31px;letter-spacing:-1px;color:var(--as-highlight);margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.25}
+.dg-result small {font-size:13px}
+.dg-result strong span {font-size:14px;color:var(--text-muted);letter-spacing:0}
+.dg-result p {font-size:12px;line-height:1.55;margin:0}
+.dg-result strong+p {margin-top:6px}
+.dg-calculator details {margin-top:17px;padding-top:14px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted)}
+.dg-calculator summary {cursor:pointer}
+.dg-calculator .ai-foot {padding-top:12px}
+@media (max-width:1090px) and (min-width:961px), (max-width:840px) {
+  .dg-layout {grid-template-columns:minmax(0,1fr)}
+  .dg-calculator {grid-row:2}
+}
+@media (max-width:670px) {
+  .dg-track button b,.dg-track button small span {display:none}
+  .dg-track button[aria-pressed=true] b {display:none}
+  .dg-track button small {font-size:11px}
+  .dg-track {padding:14px 4px}
+  .dg-page,.dg-layout,.dg-main {gap:14px}
+  .dg-page>.ai-head {flex-wrap:wrap;gap:6px}
+  .dg-task {display:grid;grid-template-columns:36px minmax(0,1fr);gap:8px 12px}
+  .dg-task button {grid-column:2;justify-self:start}
+  .dg-stage .dg-next{flex-wrap:wrap}
+  .dg-next .ai-copy {min-width:124px}
+}
+@media(max-width:355px){
+  .dg-index {width:34px;height:34px}
+  .dg-track button:before,.dg-track button:after {top:16px}
+  .dg-calculator .ai-head {flex-wrap:wrap}
+}
