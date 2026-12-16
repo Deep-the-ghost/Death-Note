@@ -7,7 +7,7 @@ window.degreePlan = (() => {
       actions: [
         ['college','Map past papers to your syllabus','Mark repeated topics in one high-credit subject and schedule a practice paper.',30],
         ['oss','Run a Python project locally','Follow its contribution guide and record one test command that works.',35],
-        ['career','Compare three internship descriptions','Highlight shared requirements and match each one to a lab you can show.',25]
+        ['career','Compare three internship descriptions','Highlight shared requirements and match each one to a skill you can demonstrate.',25]
       ]
     },
     {
@@ -118,10 +118,10 @@ window.degreePlan = (() => {
   }
   function page(ui) {
     const { worlds } = window.learningAtlas;
-    const skill = ui.data().skills;
-    const completed = w => w.labs.filter(l => !!skill[l.id]).length;
+    const skill = ui.data().topics||{};
+    const completed = w => w.topics.filter(l => !!skill[l.id]).length;
     const term = plan[selected], world = worlds[selected], done = completed(world);
-    const next = world.labs.find(l => !skill[l.id]);
+    const next = world.topics.find(l => !skill[l.id]);
     return `<div class="dg-page">
       <div class="ai-head"><div><h1>Degree plan</h1>
       <p>Choose a semester to explore its suggested goals. Move at your pace.</p></div>
@@ -129,9 +129,9 @@ window.degreePlan = (() => {
       <nav class="dg-track" aria-label="Suggested semester milestones">
         ${worlds.map((w, i) => {
           const count = completed(w);
-          return `<button type="button" data-ai="degreeTerm:${i}" aria-pressed="${i===selected}" aria-label="Semester ${i+4}, ${ui.esc(w.name)}, ${count} of ${w.labs.length} labs">
-            <span class="dg-index">${count===w.labs.length ? ui.icon('check') : i+4}</span>
-            <b>${ui.esc(w.name)}</b><small>${count}/${w.labs.length} <span>labs</span></small>
+          return `<button type="button" data-ai="degreeTerm:${i}" aria-pressed="${i===selected}" aria-label="Semester ${i+4}, ${ui.esc(w.name)}, ${count} of ${w.topics.length} topics">
+            <span class="dg-index">${count===w.topics.length ? ui.icon('check') : i+4}</span>
+            <b>${ui.esc(w.name)}</b><small>${count}/${w.topics.length} <span>topics</span></small>
           </button>`;
         }).join('')}
       </nav>
@@ -140,10 +140,10 @@ window.degreePlan = (() => {
           <section class="ai-card dg-stage">
             <div class="dg-label">Semester ${selected+4} · ${ui.esc(world.name)}</div>
             <h2>${ui.esc(term.title)}</h2><p>${ui.esc(term.outcome)}</p>
-            <div class="ai-head"><b>Skill progress</b><small>${done} / ${world.labs.length} labs</small></div>
-            ${ui.bar(done*100/world.labs.length)}
+            <div class="ai-head"><b>Skill progress</b><small>${done} / ${world.topics.length} topics</small></div>
+            ${ui.bar(done*100/world.topics.length)}
             <div class="dg-next"><div class="ai-copy">
-              <small>${next ? 'Next lab' : 'Region complete'}</small><strong>${next ? ui.esc(next.title) : 'Review your work'}</strong>
+              <small>${next ? 'Next topic' : 'Region complete'}</small><strong>${next ? ui.esc(next.title) : 'Review your work'}</strong>
             </div>${ui.button('region:'+selected,'Open '+world.name,(next ? 'Start' : 'Review')+ui.icon('arrow'),'ai-primary')}</div>
           </section>
           <section class="ai-card dg-actions"><div class="ai-head"><h2>Take the next step</h2>${ui.go('home','Today')}</div>

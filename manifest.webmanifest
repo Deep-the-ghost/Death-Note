@@ -8,7 +8,7 @@
   "theme_color": "#09090d",
   "icons": [
     {
-      "src": "assets/icon.png",
+      "src": "assets/ascent-icon.png?v=1",
       "sizes": "256x256",
       "type": "image/png"
     }

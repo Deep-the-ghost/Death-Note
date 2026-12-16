@@ -108,6 +108,7 @@ window.createAcademy = function(ctx, helpers) {
     }
     const solved=Object.values(s.solved).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d));
     solved.forEach(d=>days.add(d));
+    Object.values(data.topics||{}).forEach(date=>days.add(date));
     Object.values(data.skills).forEach(item=>days.add(item.date));
     let bonus=0;
     for(const [d,checks] of Object.entries(data.checks)){
@@ -119,8 +120,8 @@ window.createAcademy = function(ctx, helpers) {
       if(days.has(isoOffset(-i))) streak++;
       else if(!s.restDates.includes(isoOffset(-i))) break;
     }
-    const count=Object.keys(data.skills).length;
-    const xp=count*100+bonus+solved.length*30+Math.floor(seconds/60);
+    const count=Object.keys(data.topics||{}).length;
+    const xp=Object.keys(data.skills).length*100+count*10+bonus+solved.length*30+Math.floor(seconds/60);
     const level=1+Math.floor(xp/500);
     return {xp,level,streak,byDate,count,rank:'EDCBAS'[Math.min(5,Math.floor((level-1)/5))]};
   }
@@ -130,7 +131,7 @@ window.createAcademy = function(ctx, helpers) {
     read();
     const {streak}=stats();
     const home=section==='home';
-    $('searchInput').placeholder=section==='path'?'Search all labs and concepts…':'Search... (/)';
+    $('searchInput').placeholder=section==='path'?'Search topics and subtopics…':'Search... (/)';
     $('searchInput').parentElement.hidden=section==='degree';
     document.body.dataset.view=section;
     $('asDate').hidden=!home;
@@ -155,7 +156,7 @@ window.createAcademy = function(ctx, helpers) {
     const s=getState(), q=[], mode=data.mode;
     const add=(id,kind,title,group,min,xp,extra={})=>q.push({id,kind,title,group,min,xp,done:!!data.checks[day]?.[id],...extra});
     const next=journey.next();
-    const learned=lessons.filter(x=>data.skills[x.id]?.date===day);
+    const learned=lessons.filter(x=>data.topics?.[x.id]===day);
     const {quota,solvedToday,dueReviews,upcoming}=pickTodayProblems(s,day);
 
     function board(kind){
@@ -168,7 +169,7 @@ window.createAcademy = function(ctx, helpers) {
     if(mode===2||mode===1||mode>=3&&sorted('college').some(r=>r.date&&r.date<=day&&!closed(r)))board('college');
     if(mode>=3)board('career');
     for(const l of learned.length?learned:next?[next]:[]){
-      add(l.id,'brain',l.title,l.group,mode===2?15:45,100,{lesson:l,done:!!data.skills[l.id]});
+      add(l.id,'brain',l.title,l.group,mode===2?15:45,10,{lesson:l,done:!!data.topics?.[l.id]});
     }
     const revisit=journey.due()[0];
     if(revisit)add('memory','book','Recall · '+revisit.title,'Skill review',5,0,{recall:revisit});
@@ -248,9 +249,9 @@ window.createAcademy = function(ctx, helpers) {
       <div class="ai-foot"><span class="ai-remaining">${mins?fmtStudy(mins*60)+' planned':''}</span>${button('go:daily','Open daily goals',daily.length?daily.length+' open goals · '+esc(daily[0].title):'Daily goals '+icon('arrow'),'ai-link') }${button('rest','Manage rest day',rest?'End rest day':'Plan rest day','ai-link')}</div>
       </section>
       <section class="ai-card jr-homepath"><div class="ai-head"><h2>${icon('brain')}AI skill tree</h2>${go('path','View path')}</div>
-        <button class="jr-thumbnail" data-ai="view:map" aria-label="Browse the world map"></button>
-        <p>${count} of ${lessons.length} checkpoints complete</p>${bar(100*count/lessons.length)}
-        ${next?button('lesson:'+next.id,'Next lesson',esc(next.group)+' · '+esc(next.title)+icon('arrow'),'ai-link ai-next'):'All checkpoints complete'}
+        <button class="jr-thumbnail" data-ai="view:map" aria-label="Browse the checklist"></button>
+        <p>${count} of ${lessons.length} topics complete</p>${bar(100*count/lessons.length)}
+        ${next?button('lesson:'+next.id,'Next lesson',esc(next.group)+' · '+esc(next.title)+icon('arrow'),'ai-link ai-next'):'All topics complete'}
         ${goal?`<div class="ai-foot">${go('goals2027','April goal · '+goal.title)}</div>`:''}</section>
     </div>
     <div class="ai-stack">${focusPanel()}
@@ -291,7 +292,7 @@ window.createAcademy = function(ctx, helpers) {
     const rows=all.filter(r=>(!filter||r.status===filter)&&[r.title,r.next,r.notes,r.status].join(' ').toLowerCase().includes(ctx.getQuery().trim().toLowerCase()));
     return `<div class="ai-head"><div><h1>${name}</h1><p>${desc}</p></div>${button('new:'+kind,'Add entry',icon('plus')+'Add entry','ai-primary')}</div>
       ${snapshot(kind,all)}
-      ${kind==='career'?`<div class="ai-head"><span>Practice explaining a project from your completed labs.</span>${button('view:proof','Interview practice',icon('career')+'Open portfolio','jr-tool')}</div>`:''}
+      ${kind==='career'?`<div class="ai-head"><span>Review the skills you can discuss in interviews.</span>${button('view:map','Skill tree',icon('career')+'Review skills','jr-tool')}</div>`:''}
       <div class="ai-filters">${['',...stages].map(status=>button('filter:'+status,status||'All',(status||'All')+' · '+all.filter(r=>!status||status===r.status).length,status===filter?'on':'')).join('')}</div>
       ${rows.map(r=>`<section class="ai-card">
         <div class="ai-head"><h2>${icon(kind)}${esc(r.title)}</h2>${button('edit:'+r.id,'Edit entry',icon('edit')+'Edit')}</div>
@@ -364,15 +365,22 @@ window.createAcademy = function(ctx, helpers) {
     const text=x=>typeof x==='string'&&x.length<=1500;
     const date=x=>/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x));
     const id=x=>typeof x==='string'&&/^[a-z0-9]+$/.test(x)&&!Object.hasOwn(Object.prototype,x);
-    const known=k=>lessons.some(l=>l.id===k);
+    const known=k=>window.previousSkillIds.has(k);
     const fields=(o,ok)=>o===undefined||obj(o)&&Object.entries(o).every(([k,v])=>known(k)&&ok(v));
+    const project=p=>obj(p)&&text(p.note)&&Array.isArray(p.checks)&&p.checks.length===3&&p.checks.every(x=>typeof x==='boolean');
     return obj(d)&&Number.isInteger(d.mode)&&!!modes[d.mode]&&
       (d.degree===undefined||window.degreePlan.valid(d.degree))&&
       (d.activeLab===undefined||known(d.activeLab))&&
       (d.budget===undefined||[0,25,45,60,90,120,180].includes(d.budget))&&
+      (d.roadPace===undefined||[4,8,12,16].includes(d.roadPace))&&
+      fields(d.moduleProof,p=>project(p)&&(p.date===undefined||date(p.date))&&(p.draft===undefined||project(p.draft)))&&
       fields(d.drafts,text)&&fields(d.stories,text)&&fields(d.drills,r=>obj(r)&&typeof r.passed==='boolean'&&
+        (r.nextCase===undefined||typeof r.nextCase==='boolean')&&
+        (r.applied===undefined||typeof r.applied==='boolean')&&(r.observation===undefined||text(r.observation))&&
         (r.due===undefined||date(r.due))&&(r.level===undefined||Number.isInteger(r.level)&&r.level>=0&&r.level<=4))&&
-      obj(d.skills)&&Object.entries(d.skills).every(([k,v])=>lessons.some(l=>l.id===k)&&date(v.date)&&text(v.note))&&
+      (d.practiceChecks===undefined||obj(d.practiceChecks)&&Object.entries(d.practiceChecks).every(([k,v])=>/^p[a-f0-9]{12}$/.test(k)&&date(v)))&&
+      (d.topics===undefined||obj(d.topics)&&Object.entries(d.topics).every(([k,v])=>/^t[a-f0-9]{12}$/.test(k)&&date(v)))&&
+      obj(d.skills)&&Object.entries(d.skills).every(([k,v])=>known(k)&&date(v.date)&&text(v.note)&&(v.observation===undefined||text(v.observation)))&&
       obj(d.checks)&&Object.entries(d.checks).every(([k,v])=>date(k)&&obj(v)&&Object.entries(v).every(([j,n])=>id(j)&&n===25))&&
       Array.isArray(d.custom)&&d.custom.every(q=>id(q.id)&&date(q.date)&&text(q.title)&&Number.isInteger(q.min)&&q.min>=10&&q.min<=180)&&
       Array.isArray(d.records)&&d.records.every(r=>id(r.id)&&Object.hasOwn(boards,r.kind)&&boards[r.kind][3].includes(r.status)&&
@@ -423,8 +431,8 @@ window.createAcademy = function(ctx, helpers) {
       case 'xp':{
         const {xp,rank,level}=stats();
         modal('Level '+level+' · '+rank+'-Rank',`<p>${xp} XP earned · ${500-xp%500} XP to the next level.</p>${bar(xp%500/5)}
-        <p>Earn 100 XP per lab, 30 per dated LeetCode solve, 25 per planner quest and 1 per logged focus minute. Every 500 XP earns a level. Rank advances every five levels from E to S.</p>
-        <p>A quest, a lab, a new solve or a minute of focus keeps your daily streak alive. A planned rest day protects it. Personal XP is separate from leaderboard Honor.</p>${localFoot()}`);break;
+        <p>Earn 10 XP per topic, 30 per dated LeetCode solve, 25 per planner quest and 1 per logged focus minute. Every 500 XP earns a level. Rank advances every five levels from E to S.</p>
+        <p>A quest, a topic, a new solve or a minute of focus keeps your daily streak alive. A planned rest day protects it. Personal XP is separate from leaderboard Honor.</p>${localFoot()}`);break;
       }
       case 'mode':
         modal('Choose your schedule',modes.map((mode,i)=>button('modeSet:'+i,mode,`<span class="ai-copy"><strong>${mode}</strong><small>${['Build skills and prepare for college','Put coursework first alongside engineering','Prioritize revision and shorten labs','Track contributions and work outcomes','Lead with applications and interviews'][i]}</small></span>${i===data.mode?icon('check'):''}`,'ai-row')).join('')+localFoot());break;
