@@ -329,10 +329,6 @@
     secBadgeLeetcode: document.getElementById("secBadgeLeetcode"),
     secBadgeDaily: document.getElementById("secBadgeDaily"),
     secBadgeLongterm: document.getElementById("secBadgeLongterm"),
-    secBadgeGoals2027: document.getElementById("secBadgeGoals2027"),
-    secBadgeHealth: document.getElementById("secBadgeHealth"),
-    secBadgeProjects: document.getElementById("secBadgeProjects"),
-    secBadgeScratch: document.getElementById("secBadgeScratch"),
     secBadgeLeaderboard: document.getElementById("secBadgeLeaderboard"),
     secBadgeChats: document.getElementById("secBadgeChats"),
     sidebarLeetcodeContext: document.getElementById("sidebarLeetcodeContext"),
@@ -1018,55 +1014,77 @@
     }
   }
 
+  // Daily visibility is a projection. Backups, sync and historical activity retain the full records.
+  const dailyLifetime = 24 * 60 * 60 * 1000;
+  let expiryTimer, nextExpiry = Infinity;
+  function dailyExpiry(task) {
+    const created = typeof task.createdAt === 'number' ? task.createdAt : Date.parse(task.createdAt);
+    // A legacy entry without a creation timestamp has no reliable expiry.
+    return Number.isFinite(created) ? created + dailyLifetime : Infinity;
+  }
+  function activeDailyGoals(snapshot, now = Date.now()) {
+    return (snapshot.dailyTasks || []).filter(task => dailyExpiry(task) > now);
+  }
+  function scheduleDailyExpiry(tasks) {
+    clearTimeout(expiryTimer);
+    nextExpiry = tasks.reduce((first, task) => Math.min(first, dailyExpiry(task)), Infinity);
+    if (Number.isFinite(nextExpiry)) {
+      expiryTimer = setTimeout(refreshExpiredGoals, Math.min(2147483647, Math.max(0, nextExpiry - Date.now())));
+    }
+  }
+  function refreshExpiredGoals() {
+    if (Date.now() < nextExpiry) {
+      scheduleDailyExpiry(activeDailyGoals(state));
+      return;
+    }
+    renderSectionBadges();
+    if (!['daily','home','today','dashboard'].includes(activeSection)) return;
+    const form = document.querySelector('#dailyCreateForm, #todayQuickGoalForm');
+    const fields = form ? Array.from(form.elements).filter(el => el.id).map(el => [el.id, el.value]) : [];
+    const focused = document.activeElement;
+    const editing = form?.contains(focused);
+    const start = editing ? focused.selectionStart : null;
+    const end = editing ? focused.selectionEnd : null;
+    renderActiveSection();
+    for (const [id, value] of fields) {
+      const input = document.getElementById(id);
+      if (input) input.value = value;
+    }
+    if (editing) {
+      const input = document.getElementById(focused.id);
+      input?.focus({ preventScroll: true });
+      if (input && start != null) input.setSelectionRange(start, end);
+    }
+  }
+  function checkDailyExpiry() {
+    if (Date.now() >= nextExpiry) refreshExpiredGoals();
+  }
+  document.addEventListener('visibilitychange', checkDailyExpiry);
+  window.addEventListener('pageshow', checkDailyExpiry);
+  window.addEventListener('focus', checkDailyExpiry);
+
   function renderSectionBadges() {
     const today = todayStr();
     const trackList = getTrackProblems();
     const lcDone = trackList.filter((p) => Boolean(state.solved[String(p.id)])).length;
-    const dailyAlive = (state.dailyTasks || []).filter((t) => !t.done).length;
-    const dailyDone = (state.dailyTasks || []).filter((t) => t.done).length;
+    const daily = activeDailyGoals(state);
+    scheduleDailyExpiry(daily);
+    const dailyAlive = daily.filter(t => !t.done).length;
+    const dailyDone = daily.length - dailyAlive;
     const ltOpen = (state.longTermGoals || []).filter((g) => !g.done).length;
     const ltDone = (state.longTermGoals || []).filter((g) => g.done).length;
-    const projCount = (state.projects || []).length;
-    const pTasksDone = (state.projectTasks || []).filter((t) => t.done).length;
-    const scratchCount = (state.scratchPages || []).length;
-
     const todayStudySec = (state.studySessions || [])
       .filter((ss) => ss.date === today)
       .reduce((acc, ss) => acc + (Number(ss.seconds) || 0), 0);
 
-    const cfg = state.healthConfig || { mealsTarget: 2, waterTargetL: 3, sleepTargetH: 7.5, exerciseEnabled: true };
-    const log = state.healthLogs?.[today] || { meals: 0, waterL: 0, sleepH: 0, exerciseDone: false };
-    let hTotal = 3;
-    let hMet = 0;
-    if ((log.meals || 0) >= cfg.mealsTarget) hMet++;
-    if ((log.waterL || 0) >= cfg.waterTargetL) hMet++;
-    if ((log.sleepH || 0) >= cfg.sleepTargetH) hMet++;
-    if (cfg.exerciseEnabled) {
-      hTotal++;
-      if (log.exerciseDone) hMet++;
-    }
-
-    const totalDone = lcDone + dailyDone + ltDone + pTasksDone;
-    const totalAll =
-      trackList.length +
-      (state.dailyTasks || []).length +
-      (state.longTermGoals || []).length +
-      (state.projectTasks || []).length;
+    const totalDone = lcDone + dailyDone + ltDone;
+    const totalAll = trackList.length + daily.length + (state.longTermGoals || []).length;
 
     els.secBadgeToday.textContent = fmtStudyShort(todayStudySec);
     els.secBadgeDash.textContent = `${totalAll ? Math.round((totalDone / totalAll) * 100) : 0}%`;
     els.secBadgeLeetcode.textContent = `${lcDone}/${trackList.length}`;
     els.secBadgeDaily.textContent = String(dailyAlive);
     els.secBadgeLongterm.textContent = String(ltOpen);
-    if (els.secBadgeGoals2027) {
-      const g27 = window.DeathNoteSections?.getGoals2027Stats
-        ? window.DeathNoteSections.getGoals2027Stats(state)
-        : { done: 0, total: 28 };
-      els.secBadgeGoals2027.textContent = `${g27.done}/${g27.total}`;
-    }
-    els.secBadgeHealth.textContent = `${hMet}/${hTotal}`;
-    els.secBadgeProjects.textContent = String(projCount);
-    els.secBadgeScratch.textContent = String(scratchCount);
     if (els.secBadgeLeaderboard) {
       els.secBadgeLeaderboard.textContent = `${computeLocalHonorSummary(state).honorTotal} pts`;
     }
@@ -1497,6 +1515,8 @@
     getQuery: () => searchQuery,
     getActiveSection: () => activeSection,
     todayStr,
+    activeDailyGoals,
+    dailyExpiry,
     showToast,
     isDesktop: IS_DESKTOP,
     isHttp: IS_HTTP,

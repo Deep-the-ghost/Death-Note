@@ -3241,7 +3241,7 @@ html, body {
 /* Dashboard View */
 .dash-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(170px, 1fr));
+  grid-template-columns: repeat(3, minmax(170px, 1fr));
   gap: 12px;
 }
 
@@ -4269,4 +4269,19 @@ html, body {
   .g27-edit-form {
     padding-left: 0;
   }
+}
+
+.daily-expiry-note, .goal-expiry { color: var(--text-muted); font-size: 13px; line-height: 1.55; }
+.daily-expiry-note { margin: 0 0 12px; }
+.goal-expiry { flex-basis: 100%; font-size: 12px; }
+[data-task-id] .prob-main { gap: 4px 8px; overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .task-row[data-task-id] {
+    grid-template-columns: 26px minmax(0,1fr) auto auto 26px;
+    gap: 6px 8px;
+    padding: 12px;
+  }
+  [data-task-id] .prob-main { grid-column: 2 / 5; }
+  [data-task-id] .icon-del-btn { grid-column: 5; grid-row: 1; }
+  [data-task-id] > span:nth-child(3) { grid-column: 2; }
 }

@@ -40,7 +40,7 @@ window.createAcademy = function(ctx, helpers) {
   const ui={icon,button,go,bar:p=>bar(p),pad,esc,link,ctx,dateLabel:d=>dateLabel(d),isoOffset,showToast,
     refresh,persist,localFoot,addCustom,data:()=>data,fmtClock};
   const journey=window.createJourney(ui);
-  const owns=s=>['home','path','degree',...Object.keys(boards)].includes(s);
+  const owns=s=>s==='home'||s==='path';
   const blank = () => ({mode:0,skills:{},checks:{},records:[],custom:[]});
   const key = () => 'dn:academy:1:' + (cloud.getAuth()?.user?.id || 'offline');
   let data, storeKey, blocked=false, main, quests=[], filter='', day, snapshotText, allTasks=false;
@@ -132,7 +132,7 @@ window.createAcademy = function(ctx, helpers) {
     const {streak}=stats();
     const home=section==='home';
     $('searchInput').placeholder=section==='path'?'Search topics and subtopics…':'Search... (/)';
-    $('searchInput').parentElement.hidden=section==='degree';
+    $('searchInput').parentElement.hidden=false;
     document.body.dataset.view=section;
     $('asDate').hidden=!home;
     $('asDate').innerHTML=icon('calendar')+new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'});
@@ -159,15 +159,6 @@ window.createAcademy = function(ctx, helpers) {
     const learned=lessons.filter(x=>data.topics?.[x.id]===day);
     const {quota,solvedToday,dueReviews,upcoming}=pickTodayProblems(s,day);
 
-    function board(kind){
-      const [name,,,,tips]=boards[kind];
-      const r=sorted(kind).find(x=>!closed(x));
-      const step=Object.entries(data.checks).filter(([date,items])=>date<day&&items[kind]).length;
-      const title=r?r.next||r.title:tips[step%tips.length];
-      add(r?'r'+r.id:kind,kind,title,r?(r.next?r.title:name):name,kind==='college'&&mode===2?50:25,25,{board:kind,record:r});
-    }
-    if(mode===2||mode===1||mode>=3&&sorted('college').some(r=>r.date&&r.date<=day&&!closed(r)))board('college');
-    if(mode>=3)board('career');
     for(const l of learned.length?learned:next?[next]:[]){
       add(l.id,'brain',l.title,l.group,mode===2?15:45,10,{lesson:l,done:!!data.topics?.[l.id]});
     }
@@ -176,9 +167,6 @@ window.createAcademy = function(ctx, helpers) {
     const p=upcoming[0]||solvedToday[0];
     if(p) add('lc','code',upcoming.length?'Solve '+p.title:'Daily problem target met',`LeetCode · ${solvedToday.length}/${quota} solved`,25,30,{problem:p,done:!upcoming.length});
     if(dueReviews.length) add('review','code','Review '+dueReviews[0].title,'Spaced repetition',15,0,{problem:dueReviews[0],review:true});
-    if(mode===0)board('college');
-    if(mode!==2||sorted('oss').some(r=>r.date&&r.date<=day&&!closed(r)))board('oss');
-    if(mode<2||mode===2&&sorted('career').some(r=>r.date&&r.date<=day&&!closed(r)))board('career');
     if(mode===2)add('recall','book','Recreate a topic map from memory','Exam prep',25,25);
     if(mode===3)add('work','book','Write down one result and one blocker','Internship log',15,25);
     if(mode===4)add('mock','book','Practice a system design interview','Job search',45,25);
@@ -212,8 +200,7 @@ window.createAcademy = function(ctx, helpers) {
     const slots=Array.from({length:7},(_,i)=>isoOffset(i-6));
     const best=Math.max(60,...slots.map(d=>byDate[d]||0));
     const next=journey.next();
-    const goal=buildGoals2027List(s).find(g=>g.status!=='Done');
-    const daily=s.dailyTasks.filter(t=>!t.done && (t.bucket==='Today'||(t.dueDate&&t.dueDate<=day)));
+    const daily=ctx.activeDailyGoals(s).filter(t=>!t.done && (t.bucket==='Today'||(t.dueDate&&t.dueDate<=day)));
     const full=queue();
     const budget=data.budget||0;
     let available=budget;
@@ -227,7 +214,6 @@ window.createAcademy = function(ctx, helpers) {
     quests=allTasks?full:selected;
     const done=quests.filter(q=>q.done).length;
     const rest=s.restDates.includes(day);
-    const due=data.records.filter(r=>!closed(r)&&r.date&&r.date<=isoOffset(6)).sort((a,b)=>a.date.localeCompare(b.date));
     const mins=quests.filter(q=>!q.done).reduce((n,q)=>n+q.min,0);
     return `<section class="ai-hero">
       <div class="ai-eyebrow">${icon('rank')} AI ENGINEER PATH</div>
@@ -236,7 +222,7 @@ window.createAcademy = function(ctx, helpers) {
         <span><b>Level ${pad(level)}</b><em>${rank}-Rank</em><small>${xp%500} / 500 XP</small></span>
         ${bar(xp%500/5)}
       </button>
-      <div class="jr-actions">${rest?button('go:health','Health','Check in','jr-start'):next?button('lesson:'+next.id,next.title,icon('play')+(data.activeLab||count?'Continue learning':'Start learning'),'jr-start'):''}
+      <div class="jr-actions">${rest?'':next?button('lesson:'+next.id,next.title,icon('play')+(data.activeLab||count?'Continue learning':'Start learning'),'jr-start'):''}
       ${button('view:map','Explore skill tree',icon('map')+'Skill tree','jr-explore')}</div>
     </section>
     <div class="ai-grid"><div class="ai-stack">
@@ -252,10 +238,9 @@ window.createAcademy = function(ctx, helpers) {
         <button class="jr-thumbnail" data-ai="view:map" aria-label="Browse the checklist"></button>
         <p>${count} of ${lessons.length} topics complete</p>${bar(100*count/lessons.length)}
         ${next?button('lesson:'+next.id,'Next lesson',esc(next.group)+' · '+esc(next.title)+icon('arrow'),'ai-link ai-next'):'All topics complete'}
-        ${goal?`<div class="ai-foot">${go('goals2027','April goal · '+goal.title)}</div>`:''}</section>
+      </section>
     </div>
     <div class="ai-stack">${focusPanel()}
-      ${due.length?`<section class="ai-card"><h2>Upcoming deadlines</h2>${due.map(r=>`<div class="ai-foot">${button('go:'+r.kind,r.title,esc(r.title),'ai-link')}<b class="${r.date<=day?'ai-due':''}">${dateLabel(r.date)}</b></div>`).join('')}</section>`:''}
       <section class="ai-card"><div class="ai-head"><h2>${icon('chart')}Last 7 days</h2>${button('go:dashboard','Analytics',icon('arrow'),'ai-plain')}</div>
       <p>${fmtStudy(slots.reduce((a,d)=>a+(byDate[d]||0),0))} focused · ${fmtStudy(byDate[day])} today</p>
       <div class="ai-chart">${slots.map(d=>`<div title="${dateLabel(d)} · ${fmtStudy(byDate[d])}"><i style="height:${Math.max(3,(byDate[d]||0)*70/best)}px"></i>${'SMTWTFS'[new Date(d+'T12:00:00').getDay()]}</div>`).join('')}</div></section>
@@ -423,7 +408,6 @@ window.createAcademy = function(ctx, helpers) {
       navigateTo(page);return;
     }
     if(action.startsWith('radar')){window.techRadar.act(action,arg,ui);return;}
-    if(action.startsWith('degree')){window.degreePlan.act(action,arg,ui);return;}
     if(journey.act(action,arg))return;
     switch(action){
       case 'close':dialog.close();break;
@@ -497,7 +481,7 @@ window.createAcademy = function(ctx, helpers) {
     header(section);
     if(dialog.open&&dialog.classList.contains('ai-quiet')&&!timer.getStatus().sessionSec&&!timer.getStatus().running)dialog.close();
     if(!owns(section))return;
-    main.innerHTML=section==='home'?home():section==='path'?journey.page():section==='degree'?window.degreePlan.page(ui):boardPage(section);
+    main.innerHTML=section==='home'?home():journey.page();
     if(section==='path')journey.position();
     if(blocked)main.insertAdjacentHTML('afterbegin','<p role="alert">Planner storage unavailable. Changes cannot be saved.</p>');
     tick();

@@ -329,28 +329,12 @@
       return { quota, solvedToday, dueReviews, upcoming: picked };
     }
 
-    // 0. TODAY (Command Center: Timer + Today's 1-2 LC + Daily Goals + Health Targets)
+    // 0. TODAY (Command Center: Timer + Today's 1-2 LC + Daily Goals)
     function renderToday(sidebarEl, mainEl) {
       const s = getState();
       const today = todayStr();
       const study = computeStudyStats(s.studySessions, today);
       const tState = timer.getStatus();
-
-      const hCfg = s.healthConfig || {
-        mealsTarget: 2,
-        waterTargetL: 3.0,
-        sleepTargetH: 7.5,
-        exerciseEnabled: true,
-        exerciseLabel: "Workout / Walk",
-      };
-      const hLog = s.healthLogs?.[today] || {
-        meals: 0,
-        waterL: 0,
-        sleepH: 0,
-        exerciseDone: false,
-        exerciseNote: "",
-      };
-      const hScore = countHealthTargetsMet(hCfg, hLog);
 
       const { quota, solvedToday, dueReviews, upcoming } = pickTodayProblems(s, today);
       const lcTodayMet = Math.min(quota, solvedToday.length);
@@ -358,18 +342,9 @@
       const srsOn = s.srsEnabled !== false;
       const soundOn = s.timerSoundEnabled !== false;
 
-      const daily = s.dailyTasks || [];
+      const daily = ctx.activeDailyGoals(s);
       const tonightTasks = daily.filter((t) => t.bucket === "Today" || t.dueDate === today);
       const tonightDone = tonightTasks.filter((t) => t.done).length;
-
-      const checksTotal = 1 + (tonightTasks.length > 0 ? 1 : 0) + 1;
-      const checksDone =
-        (lcTodayMet >= quota ? 1 : 0) +
-        (tonightTasks.length > 0 && tonightDone === tonightTasks.length ? 1 : 0) +
-        (hScore.met === hScore.total ? 1 : 0);
-      const readyPct = Math.round((checksDone / checksTotal) * 100);
-
-      sidebarEl.innerHTML = "";
 
       const shownClockSec = tState.mode === "countdown" ? tState.remainingSec : tState.elapsedSec;
       const totalBlockSec = tState.mode === "countdown" ? Math.max(1, tState.presetMin * 60) : 3600;
@@ -575,67 +550,6 @@
               </div>
             </div>
 
-            <!-- Today's Health Targets -->
-            <div class="cockpit-card">
-              <div class="cockpit-head">
-                <div class="cockpit-title">Today's Health <span class="mono" style="font-size:12px;color:var(--text-muted);font-weight:500;">(${hScore.met}/${hScore.total})</span></div>
-                <button type="button" class="link-btn" data-today-link="health">Targets →</button>
-              </div>
-              <div class="cockpit-body">
-                <div class="health-quick-list">
-                  <div class="health-quick-row ${hLog.meals >= hCfg.mealsTarget ? "met" : ""}">
-                    <div>
-                      <div style="font-weight:600;font-size:13px;">Meals</div>
-                      <div class="mono" style="font-size:11.5px;color:var(--text-muted);">${hLog.meals} / ${hCfg.mealsTarget}</div>
-                    </div>
-                    <div class="bar-track"><div class="bar-fill ${hLog.meals >= hCfg.mealsTarget ? "easy-bg" : "medium-bg"}" style="width:${Math.min(100, (hLog.meals / Math.max(1, hCfg.mealsTarget)) * 100)}%"></div></div>
-                    <div class="health-stepper">
-                      <button type="button" class="step-btn" data-th-meal="-1">-1</button>
-                      <button type="button" class="step-btn" data-th-meal="1">+1</button>
-                    </div>
-                  </div>
-
-                  <div class="health-quick-row ${hLog.waterL >= hCfg.waterTargetL ? "met" : ""}">
-                    <div>
-                      <div style="font-weight:600;font-size:13px;">Water</div>
-                      <div class="mono" style="font-size:11.5px;color:var(--text-muted);">${hLog.waterL.toFixed(1)}L / ${hCfg.waterTargetL}L</div>
-                    </div>
-                    <div class="bar-track"><div class="bar-fill ${hLog.waterL >= hCfg.waterTargetL ? "easy-bg" : "medium-bg"}" style="width:${Math.min(100, (hLog.waterL / Math.max(0.5, hCfg.waterTargetL)) * 100)}%"></div></div>
-                    <div class="health-stepper">
-                      <button type="button" class="step-btn" data-th-water="-0.25">-</button>
-                      <button type="button" class="step-btn" data-th-water="0.5">+0.5L</button>
-                    </div>
-                  </div>
-
-                  <div class="health-quick-row ${hLog.sleepH >= hCfg.sleepTargetH ? "met" : ""}">
-                    <div>
-                      <div style="font-weight:600;font-size:13px;">Sleep</div>
-                      <div class="mono" style="font-size:11.5px;color:var(--text-muted);">${hLog.sleepH}h / ${hCfg.sleepTargetH}h</div>
-                    </div>
-                    <div class="bar-track"><div class="bar-fill ${hLog.sleepH >= hCfg.sleepTargetH ? "easy-bg" : "medium-bg"}" style="width:${Math.min(100, (hLog.sleepH / Math.max(1, hCfg.sleepTargetH)) * 100)}%"></div></div>
-                    <div class="health-stepper">
-                      <button type="button" class="step-btn" data-th-sleep="-0.5">-0.5h</button>
-                      <button type="button" class="step-btn" data-th-sleep="0.5">+0.5h</button>
-                    </div>
-                  </div>
-
-                  ${
-                    hCfg.exerciseEnabled
-                      ? `<div class="health-quick-row ${hLog.exerciseDone ? "met" : ""}">
-                          <div>
-                            <div style="font-weight:600;font-size:13px;">Exercise</div>
-                            <div style="font-size:11px;color:var(--text-muted);">${esc(hCfg.exerciseLabel || "Optional")}</div>
-                          </div>
-                          <div style="font-size:12px;color:${hLog.exerciseDone ? "var(--easy)" : "var(--text-dim)"};">
-                            ${hLog.exerciseDone ? "Completed today" : "Optional target"}
-                          </div>
-                          <button type="button" class="step-btn" id="todayExToggleBtn">${hLog.exerciseDone ? "✓ Done" : "Mark Done"}</button>
-                        </div>`
-                      : ""
-                  }
-                </div>
-              </div>
-            </div>
           </div>
         </section>
       `;
@@ -770,37 +684,6 @@
         });
       });
 
-      // Today's Quick Health
-      mainEl.querySelectorAll("[data-th-meal]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const curMeals = getState().healthLogs?.[today]?.meals || 0;
-          await patchHealth(today, { meals: curMeals + Number(btn.dataset.thMeal) });
-          renderToday(sidebarEl, mainEl);
-        });
-      });
-      mainEl.querySelectorAll("[data-th-water]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const curWater = getState().healthLogs?.[today]?.waterL || 0;
-          await patchHealth(today, { waterL: curWater + Number(btn.dataset.thWater) });
-          renderToday(sidebarEl, mainEl);
-        });
-      });
-      mainEl.querySelectorAll("[data-th-sleep]").forEach((btn) => {
-        btn.addEventListener("click", async () => {
-          const curSleep = getState().healthLogs?.[today]?.sleepH || 0;
-          await patchHealth(today, { sleepH: curSleep + Number(btn.dataset.thSleep) });
-          renderToday(sidebarEl, mainEl);
-        });
-      });
-      const exBtn = mainEl.querySelector("#todayExToggleBtn");
-      if (exBtn) {
-        exBtn.addEventListener("click", async () => {
-          const curEx = Boolean(getState().healthLogs?.[today]?.exerciseDone);
-          await patchHealth(today, { exerciseDone: !curEx });
-          renderToday(sidebarEl, mainEl);
-        });
-      }
-
       mainEl.querySelectorAll("[data-today-link]").forEach((btn) => {
         btn.addEventListener("click", () => navigateTo(btn.dataset.todayLink));
       });
@@ -817,7 +700,7 @@
       const lcDone = lcProblems.filter((p) => Boolean(s.solved[String(p.id)])).length;
       const lcPct = lcProblems.length ? Math.round((lcDone / lcProblems.length) * 100) : 0;
 
-      const daily = s.dailyTasks || [];
+      const daily = ctx.activeDailyGoals(s);
       const dailyDone = daily.filter((t) => t.done).length;
       const dailyPct = daily.length ? Math.round((dailyDone / daily.length) * 100) : 0;
 
@@ -825,17 +708,10 @@
       const ltDone = ltGoals.filter((g) => g.done).length;
       const ltPct = ltGoals.length ? Math.round((ltDone / ltGoals.length) * 100) : 0;
 
-      const projects = s.projects || [];
-      const pTasks = s.projectTasks || [];
-      const pTasksDone = pTasks.filter((t) => t.done).length;
-
-      const hCfg = s.healthConfig || { mealsTarget: 2, waterTargetL: 3, sleepTargetH: 7.5, exerciseEnabled: true };
-      const hToday = countHealthTargetsMet(hCfg, s.healthLogs?.[today]);
-
       const study = computeStudyStats(s.studySessions, today);
 
-      const overallDone = lcDone + dailyDone + ltDone + pTasksDone;
-      const overallTotal = lcProblems.length + daily.length + ltGoals.length + pTasks.length;
+      const overallDone = lcDone + dailyDone + ltDone;
+      const overallTotal = lcProblems.length + daily.length + ltGoals.length;
       const overallPct = overallTotal ? Math.round((overallDone / overallTotal) * 100) : 0;
 
       // 84-day activity heatmap across LeetCode, Daily Goals, Long-Term, Projects & Study Sessions
@@ -846,9 +722,9 @@
         }
       };
       Object.values(s.solved || {}).forEach(addDate);
-      daily.forEach((t) => t.done && addDate(t.doneDate));
+      (s.dailyTasks || []).forEach((t) => t.done && addDate(t.doneDate));
       ltGoals.forEach((g) => g.done && addDate(g.doneDate));
-      pTasks.forEach((t) => t.done && addDate(t.doneDate));
+      (s.projectTasks || []).forEach((t) => t.done && addDate(t.doneDate));
       (s.studySessions || []).forEach((ss) => addDate(ss.date));
 
       const cells = [];
@@ -965,14 +841,6 @@
             <div class="bar-track"><div class="bar-fill medium-bg" style="width:${ltPct}%"></div></div>
           </button>
 
-          <button class="dash-kpi-card corner-ornate" data-dash-go="health" type="button">
-            <div class="dash-kpi-top">
-              <span class="dash-kpi-label">Health Today</span>
-              <span class="dash-kpi-pct mono">${hToday.met}/${hToday.total}</span>
-            </div>
-            <div class="dash-kpi-val mono">${Math.round((hToday.met / hToday.total) * 100)}<span>% met</span></div>
-            <div class="bar-track"><div class="bar-fill easy-bg" style="width:${(hToday.met / hToday.total) * 100}%"></div></div>
-          </button>
         </section>
 
         <section class="topic-section corner-ornate">
@@ -1076,7 +944,7 @@
     // 2. DAILY GOALS (renamed from Hit List)
     function renderDaily(sidebarEl, mainEl) {
       const s = getState();
-      const tasks = s.dailyTasks || [];
+      const tasks = ctx.activeDailyGoals(s);
       const q = getQuery().trim().toLowerCase();
 
       const counts = {
@@ -1105,6 +973,7 @@
       });
 
       mainEl.innerHTML = `
+        <p class="daily-expiry-note">Daily goals expire 24 hours after you add them, even when marked done. Use Long-term goals for anything you want to keep.</p>
         <form id="dailyCreateForm" class="compose-card">
           <input id="dailyTitleInput" class="compose-input compose-grow" type="text" placeholder="Add a daily goal..." required />
           <select id="dailyBucketInput" class="compose-select">
@@ -1156,6 +1025,7 @@
                       </button>
                       <div class="prob-main">
                         <span class="task-title">${esc(t.title)}</span>
+                        ${Number.isFinite(ctx.dailyExpiry(t))?`<small class="goal-expiry">Expires ${esc(new Date(ctx.dailyExpiry(t)).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}</small>`:''}
                         ${t.done ? `<span class="elim-tag">✕ ${esc(t.doneDate || "Done")}</span>` : ""}
                       </div>
                       ${t.dueDate ? `<span class="mono" style="font-size:11.5px;color:var(--text-muted)">${esc(t.dueDate)}</span>` : `<span></span>`}
@@ -3248,10 +3118,6 @@
       else if (section === "dashboard") renderDashboardView(sidebarEl, mainEl);
       else if (section === "daily") renderDaily(sidebarEl, mainEl);
       else if (section === "longterm") renderLongTerm(sidebarEl, mainEl);
-      else if (section === "goals2027") renderGoals2027(sidebarEl, mainEl);
-      else if (section === "health") renderHealth(sidebarEl, mainEl);
-      else if (section === "projects") renderProjects(sidebarEl, mainEl);
-      else if (section === "scratchpad") renderScratchpad(sidebarEl, mainEl);
       else if (section === "leaderboard") renderLeaderboard(sidebarEl, mainEl);
       else if (section === "chats") renderChats(sidebarEl, mainEl);
     }

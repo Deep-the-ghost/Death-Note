@@ -71,18 +71,49 @@ async function exercise(){
   nav('home');
   act('lesson:'+topics.find(x=>!saved.topics[x.id]).id);
   check($('#tcList'),'Home navigation');
-  nav('degree');
-  for(let i=0;i<5;i++)act('degreeTerm:'+i);
-  $('#dgForm').querySelectorAll('input').forEach((el,i)=>{
-    el.value=[60,8,60,8.5][i];
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-  });
-  check($('#dgResult').textContent.includes('9.00'),'Incorrect CGPA estimate');
-  act('degreeSave');
+  const navItems=Array.from(document.querySelectorAll('.sec-btn[data-section]'),b=>b.dataset.section);
+  check(navItems.join(',')==='home,path,leetcode,today,dashboard,daily,longterm,leaderboard,chats','Wrong sidebar sections');
+  for(const section of ['today','dashboard','daily','longterm','leaderboard','chats','leetcode','home']){
+    nav(section);
+    check(document.body.dataset.view===section,'Could not open '+section);
+    check(!document.querySelector('[data-today-link="health"],[data-dash-go="health"],[data-ai="go:goals2027"]'),'Retired link');
+  }
   check(localStorage.getItem('lc450_tracker_state_v1')===initial,'Planner mutated the tracker');
   return Object.keys(saved.topics).length;
 }
 
+async function dailyChecks(){
+  const $=sel=>document.querySelector(sel);
+  const nav=section=>$('[data-section="'+section+'"]').click();
+  const check=(ok,reason)=>{if(!ok)throw Error(reason);};
+  nav('daily');
+  check(!$('.task-row'),'Expired daily task visible');
+  const add=title=>{
+    $('#dailyTitleInput').value=title;
+    $('#dailyCreateForm').requestSubmit();
+  };
+  add('Rolling goal');
+  const realNow=Date.now;
+  const snapshot=()=>JSON.parse(localStorage.getItem('lc450_tracker_state_v1'));
+  const created=Date.parse(snapshot().dailyTasks[0].createdAt);
+  Date.now=()=>created+86400000-1;
+  nav('daily');
+  check($('.task-row')&&$('#secBadgeDaily').textContent==='1','Removed before 24 hours');
+  $('#dailyTitleInput').value='Unsaved draft';
+  $('#dailyTitleInput').focus();
+  Date.now=()=>created+86400000;
+  window.dispatchEvent(new Event('focus'));
+  check(!$('.task-row')&&$('#secBadgeDaily').textContent==='0','Not removed at 24 hours');
+  check($('#dailyTitleInput').value==='Unsaved draft','Lost draft');
+  for(const page of ['home','today','dashboard','daily']){
+    nav(page);
+    check(!$('#sectionWorkspace').textContent.includes('Rolling goal'),'Expired item on '+page);
+  }
+  nav('longterm');
+  check($('#sectionWorkspace').textContent.includes('Keep long term'),'Long term changed');
+  check(snapshot().dailyTasks.length===3,'Removed underlying records');
+  Date.now=realNow;
+}
 app.whenReady().then(async()=>{
   const partition=session.fromPartition('isolated-journey');
   partition.webRequest.onBeforeRequest({urls:['http://*/*','https://*/*']},(_,cb)=>cb({cancel:true}));
@@ -96,6 +127,15 @@ app.whenReady().then(async()=>{
   await win.loadFile(file);
   const after=await win.webContents.executeJavaScript("Object.keys(JSON.parse(localStorage.getItem('dn:academy:1:offline')).topics).length");
   assert.equal(after,count);
+  await win.webContents.executeJavaScript(`(()=>{
+    const key='lc450_tracker_state_v1', state=JSON.parse(localStorage.getItem(key));
+    state.dailyTasks=[false,true].map((done,i)=>({id:'old'+i,title:'Expired',done,bucket:'Today',priority:'Normal',createdAt:new Date(Date.now()-90000000).toISOString()}));
+    state.longTermGoals=[{id:'lt1',title:'Keep long term',done:false,createdAt:new Date(Date.now()-90000000).toISOString()}];
+    localStorage.setItem(key,JSON.stringify(state));
+  })()`);
+  await win.loadFile(file);
+  await win.webContents.executeJavaScript('('+dailyChecks.toString()+')()');
+  console.log('Daily expiration, navigation, draft preservation and long-term goals passed.');
   console.log('1436 topics, 18 modules, filters, links, navigation, reload and legacy isolation passed.');
   app.exit(0);
 }).catch(error=>{console.error(error);app.exit(1);});

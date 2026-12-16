@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Death Note · AI Engineer</title>
-  <meta name="description" content="Death Note — Study AI engineering with topic checklists, daily focus sessions, LeetCode practice and a career planner." />
+  <meta name="description" content="Death Note — Study AI engineering with topic checklists, daily focus sessions, LeetCode practice and long-term goals." />
   <meta name="theme-color" content="#09090d" />
   <link rel="icon" type="image/png" sizes="256x256" href="assets/ascent-icon.png?v=1" />
   <link rel="icon" type="image/svg+xml" sizes="any" href="assets/ascent-icon.svg?v=1" />
@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=32" />
+  <link rel="stylesheet" href="styles.css?v=33" />
   <script defer src="vendor/supabase.js?v=32"></script>
   <script defer src="data.js?v=32"></script>
   <script defer src="cloud-shared.js?v=32"></script>
@@ -23,12 +23,12 @@
   <script defer src="assets/radar.js?v=32"></script>
   <script defer src="assets/topics.js?v=32"></script>
   <script defer src="assets/checklist.js?v=32"></script>
-  <script defer src="assets/academy.js?v=32"></script>
+  <script defer src="assets/academy.js?v=33"></script>
   <link rel="stylesheet" href="assets/atlas.css?v=32" />
   <link rel="stylesheet" href="assets/degree.css?v=32" />
   <link rel="stylesheet" href="assets/radar.css?v=32" />
-  <script defer src="sections.js?v=32"></script>
-  <script defer src="app.js?v=32"></script>
+  <script defer src="sections.js?v=33"></script>
+  <script defer src="app.js?v=33"></script>
 </head>
 <body>
   <canvas id="ambientBgCanvas" class="ambient-bg-canvas" aria-hidden="true"></canvas>
@@ -159,25 +159,7 @@
           </span>
           <span id="secBadgeDash" class="sec-badge mono">0%</span>
         </button>
-        <div class="nav-label">Planning</div>
-        <button class="sec-btn" data-section="degree" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m2 5 7-2 6 2 7-2v16l-7 2-6-2-7 2zM9 3v16m6-14v16"/></svg><span class="sec-name">Degree plan</span></span></button>
-        <button class="sec-btn" data-section="college" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8"/></svg><span class="sec-name">College</span></span></button>
-        <button class="sec-btn" data-section="oss" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6v6m0 0a3 3 0 1 0 .01 0M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6v1q0 5-10 6"/></svg><span class="sec-name">Open source</span></span></button>
-        <button class="sec-btn" data-section="career" type="button"><span class="sec-left"><svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 7h18v13H3zM8 7V4h8v3M3 12q9 4 18 0M12 12v4"/></svg><span class="sec-name">Career</span></span></button>
-        <button class="sec-btn" data-section="projects" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/></svg>
-            <span class="sec-name">Projects</span>
-          </span>
-          <span id="secBadgeProjects" class="sec-badge mono">0</span>
-        </button>
-        <button class="sec-btn" data-section="goals2027" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
-            <span class="sec-name">April 2027</span>
-          </span>
-          <span id="secBadgeGoals2027" class="sec-badge mono">0/28</span>
-        </button>
+        <div class="nav-label">Goals</div>
         <button class="sec-btn" data-section="daily" type="button">
           <span class="sec-left">
             <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -192,21 +174,7 @@
           </span>
           <span id="secBadgeLongterm" class="sec-badge mono">0</span>
         </button>
-        <div class="nav-label">Personal</div>
-        <button class="sec-btn" data-section="scratchpad" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span class="sec-name">Notes</span>
-          </span>
-          <span id="secBadgeScratch" class="sec-badge mono">1</span>
-        </button>
-        <button class="sec-btn" data-section="health" type="button">
-          <span class="sec-left">
-            <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 7.6a5.4 5.4 0 0 0-8.8-.8 5.4 5.4 0 0 0-8.8.8c-1.4 2.7-.4 6 2 8.2L12 21l6.8-5.2c2.4-2.2 3.4-5.5 2-8.2z"/></svg>
-            <span class="sec-name">Health</span>
-          </span>
-          <span id="secBadgeHealth" class="sec-badge mono">0/4</span>
-        </button>
+        <div class="nav-label">Community</div>
         <button class="sec-btn" data-section="leaderboard" type="button">
           <span class="sec-left">
             <svg class="sec-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3"/></svg>
@@ -385,7 +353,7 @@
         <div id="problemContainer" class="problem-container"></div>
       </div>
 
-      <!-- Multi-Section Workspace (Today, Dashboard, Daily Goals, Long-Term, Health, Projects, Black Pages) -->
+      <!-- Section workspace -->
       <div id="sectionWorkspace" class="section-workspace"></div>
     </main>
   </div>
